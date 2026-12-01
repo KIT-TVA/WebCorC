@@ -11,6 +11,8 @@ import edu.kit.cbc.common.corc.cbcmodel.statements.Statement;
 import edu.kit.cbc.common.corc.parsing.condition.ast.ExistsTree;
 import edu.kit.cbc.common.corc.parsing.condition.ast.ForAllTree;
 import edu.kit.cbc.common.corc.parsing.condition.ast.OldTree;
+import edu.kit.cbc.common.corc.parsing.java.JavaFileChecker;
+import edu.kit.cbc.common.corc.parsing.java.Scope;
 import edu.kit.cbc.common.corc.parsing.parser.ast.ArrayAcessTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.BinaryOperationTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.CallTree;
@@ -150,15 +152,14 @@ public class SemanticChecker {
             }
             case CallTree call -> {
                 if (call.params() != null) {
-                    if (scope.containsMethod(call.name().name())) {
-                        for (Tree param : call.params()) {
-                            //TODO: compare provided argument against the method signature.
-                            checkTree(param, scope);
-                        }
-                    } else {
-                        throw new SemanticException("Method '" + call.name().name() + "' is used but not defined.");
+                    //TODO: Just a warning to logs. Because some methods get replaced with jml before usage
+                    if (!scope.containsMethod(call.name().name())) {
+                        System.out.printf("Method with the name '%s' could not get found%n", call.name().name());
                     }
-
+                    for (Tree param : call.params()) {
+                        //TODO: compare provided argument against the method signature.
+                        checkTree(param, scope);
+                    }
                 }
             }
             case ClassCallTree classCall -> {

@@ -47,18 +47,21 @@ public abstract class Parser {
         tokenSource.expectSeparator(Separator.SeparatorType.DOT);
 
         if (this.tokenSource.hasMore()
-            && this.tokenSource.peek() instanceof Identifier
-            && this.tokenSource.hasMore(1)
-            && this.tokenSource.peek(1) instanceof Separator) {
-            return new ClassCallTree(new IdentTree(predicateName.identifier()), this.parseCall());
+            && this.tokenSource.peek() instanceof Identifier) {
+
+            if (this.tokenSource.hasMore(1)
+                && this.tokenSource.peek(1) instanceof Separator separator
+                && separator.type() == Separator.SeparatorType.PAREN_OPEN) {
+                return new ClassCallTree(new IdentTree(predicateName.identifier()), this.parseCall());
+            }
+
+            final Identifier second = this.tokenSource.expectIdentifier();
+            if (second.identifier().equals("length")) {
+                return new LengthTree(predicateName.identifier());
+            }
         }
 
-        final Identifier second = this.tokenSource.expectIdentifier();
-        if (second.identifier().equals("length")) {
-            return new LengthTree(predicateName.identifier());
-        }
-
-        return new IdentTree(predicateName.identifier());
+        throw new ParseException("Expected a member after '.'");
     }
 
     protected CallTree parseCall() {

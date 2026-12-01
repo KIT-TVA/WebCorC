@@ -1,11 +1,12 @@
-package edu.kit.cbc.common.corc.parsing;
+package edu.kit.cbc.common.corc.parsing.java;
 
 import com.github.javaparser.JavaParser;
 import com.github.javaparser.ParseProblemException;
 import com.github.javaparser.ParserConfiguration;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
-import com.github.javaparser.ast.body.MethodDeclaration;
-import com.github.javaparser.utils.Pair;
+import edu.kit.cbc.common.corc.cbcmodel.JavaVariable;
+import edu.kit.cbc.common.corc.cbcmodel.JavaVariableKind;
+import edu.kit.cbc.common.corc.parsing.SemanticException;
 import edu.kit.cbc.projects.files.controller.FilesController;
 import java.io.File;
 import java.io.FileNotFoundException;
@@ -37,11 +38,9 @@ public final class JavaFileChecker {
         Scope scope = new Scope();
         for (Path path : paths) {
             File file = path.toFile();
-            Optional<List<Pair<String, List<String>>>> classesAndMethods = getClassAndMethod(file);
+            Optional<List<JavaClass>> classesAndMethods = getClassAndMethod(file);
             if (classesAndMethods.isPresent()) {
-                classesAndMethods.get().forEach(pair ->
-                    scope.addMethods(pair.a, pair.b)
-                );
+                classesAndMethods.get().forEach(scope::addClass);
             } else {
                 throw new SemanticException(file.getName() + " is not valid");
             }
@@ -50,20 +49,34 @@ public final class JavaFileChecker {
         return scope;
     }
 
-    private static Optional<List<Pair<String, List<String>>>> getClassAndMethod(File file) {
+    private static Optional<List<JavaClass>> getClassAndMethod(File file) {
         try {
             ParserConfiguration configuration = new ParserConfiguration();
             configuration.setLanguageLevel(JAVA_LANGUAGE_LEVEL);
             JavaParser javaParser = new JavaParser(configuration);
             Optional<com.github.javaparser.ast.CompilationUnit> compilationUnit = javaParser.parse(file).getResult();
+
             return compilationUnit.map(unit -> unit.findAll(ClassOrInterfaceDeclaration.class)
                     .stream()
                     .filter(foundClass -> !foundClass.isInterface())
-                    .map(foundClass -> new Pair<>(
+                    .map(foundClass ->
+                        new JavaClass(
                             foundClass.getNameAsString(),
-                            foundClass.getMethods().stream().map(MethodDeclaration::getNameAsString).toList()
 
-                    )).toList());
+                            foundClass.getMethods().stream().map(method ->
+                                new JavaMethod(
+                                    method.getNameAsString(),
+                                    method.getParameters().stream().map(parameter ->
+                                        new JavaVariable(
+                                            parameter.getTypeAsString() + " " + parameter.getNameAsString(),
+                                            JavaVariableKind.LOCAL
+                                        )
+                                    ).toList()
+                                )
+                            ).toList()
+                        )
+
+                    ).toList());
         } catch (ParseProblemException | FileNotFoundException e) {
             // The file contains syntax errors or could not be found
             return Optional.empty();
