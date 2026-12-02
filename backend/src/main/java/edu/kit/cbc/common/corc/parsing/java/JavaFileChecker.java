@@ -2,7 +2,9 @@ package edu.kit.cbc.common.corc.parsing.java;
 
 import com.github.javaparser.JavaParser;
 import com.github.javaparser.ParseProblemException;
+import com.github.javaparser.ParseResult;
 import com.github.javaparser.ParserConfiguration;
+import com.github.javaparser.ast.CompilationUnit;
 import com.github.javaparser.ast.body.ClassOrInterfaceDeclaration;
 import edu.kit.cbc.common.corc.cbcmodel.JavaVariable;
 import edu.kit.cbc.common.corc.cbcmodel.JavaVariableKind;
@@ -54,7 +56,13 @@ public final class JavaFileChecker {
             ParserConfiguration configuration = new ParserConfiguration();
             configuration.setLanguageLevel(JAVA_LANGUAGE_LEVEL);
             JavaParser javaParser = new JavaParser(configuration);
-            Optional<com.github.javaparser.ast.CompilationUnit> compilationUnit = javaParser.parse(file).getResult();
+            ParseResult<CompilationUnit> parseResult =  javaParser.parse(file);
+
+            if (!parseResult.isSuccessful()) {
+                return Optional.empty();
+            }
+
+            Optional<CompilationUnit> compilationUnit = parseResult.getResult();
 
             return compilationUnit.map(unit -> unit.findAll(ClassOrInterfaceDeclaration.class)
                     .stream()
