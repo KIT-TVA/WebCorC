@@ -87,7 +87,12 @@ public class VerificationJob extends Thread {
                 }).toList();
 
                 for (Path projectFile : proofFiles) {
-                    String statementName = projectFile.getFileName().toString().split("_")[0];
+                    // Strip the extension first so files without "_<n>" (e.g. copied include files
+                    // like generatedPredicates.key) don't end up in a folder named "<name>.key".
+                    String fileName = projectFile.getFileName().toString();
+                    int extensionStart = fileName.lastIndexOf('.');
+                    String baseName = extensionStart > 0 ? fileName.substring(0, extensionStart) : fileName;
+                    String statementName = baseName.split("_")[0];
                     Path uploadPath = Path.of("proofs/" + statementName + "/");
                     uploadPath = uploadPath.resolve(projectFile.getFileName().toString());
                     filesController.uploadBytes(Files.readAllBytes(projectFile), projectId.get(), uploadPath);
