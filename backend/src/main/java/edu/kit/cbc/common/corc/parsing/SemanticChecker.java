@@ -3,6 +3,8 @@ package edu.kit.cbc.common.corc.parsing;
 
 import edu.kit.cbc.common.corc.cbcmodel.CbCFormula;
 import edu.kit.cbc.common.corc.cbcmodel.Condition;
+import edu.kit.cbc.common.corc.cbcmodel.JavaVariable;
+import edu.kit.cbc.common.corc.cbcmodel.JavaVariableKind;
 import edu.kit.cbc.common.corc.cbcmodel.statements.AbstractStatement;
 import edu.kit.cbc.common.corc.cbcmodel.statements.CompositionStatement;
 import edu.kit.cbc.common.corc.cbcmodel.statements.SelectionStatement;
@@ -26,7 +28,6 @@ import edu.kit.cbc.common.corc.parsing.program.ast.BlockTree;
 import edu.kit.cbc.common.corc.parsing.program.ast.StatementTree;
 import edu.kit.cbc.projects.files.controller.FilesController;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 public class SemanticChecker {
 
@@ -54,16 +55,7 @@ public class SemanticChecker {
 
         Scope scope = new Scope();
         if (formula.getJavaVariables() != null) {
-            scope.addAllVariables(
-                formula.getJavaVariables().stream()
-                    .map(v -> {
-                        String name = v.getName().trim();
-                        String[] parts = name.split("\\s+");
-                        String last = parts[parts.length - 1];
-                        return last.replace("[]", "");
-                    })
-                    .collect(Collectors.toSet())
-            );
+            scope.addAllVariables(formula.getJavaVariables());
         }
 
         return scope;
@@ -120,25 +112,26 @@ public class SemanticChecker {
             case ForAllTree forAll -> {
                 Scope newScope = new Scope(scope);
                 if (forAll.variable() != null) {
-                    newScope.addVariable(forAll.variable().name());
+                    newScope.addVariable(new JavaVariable("", forAll.variable().name(), JavaVariableKind.LOCAL));
                 }
                 checkTree(forAll.condition(), newScope);
             }
             case ExistsTree exists -> {
                 Scope newScope = new Scope(scope);
                 if (exists.variable() != null) {
-                    newScope.addVariable(exists.variable().name());
+                    newScope.addVariable(new JavaVariable("", exists.variable().name(), JavaVariableKind.LOCAL));
                 }
                 checkTree(exists.condition(), newScope);
             }
             case IdentTree id -> {
                 String name = id.name();
-                if (!scope.containsVariable(name) && IGNORED_VARIABLES.stream().noneMatch(name::equalsIgnoreCase)) {
+                System.out.println(System.lineSeparator() + name + System.lineSeparator());
+                if (!scope.containsVariableWithName(name) && IGNORED_VARIABLES.stream().noneMatch(name::equalsIgnoreCase)) {
                     throw new SemanticException("Variable '" + name + "' is used but not defined.");
                 }
             }
             case LengthTree len -> {
-                if (!scope.containsVariable(len.variable())) {
+                if (!scope.containsVariableWithName(len.variable())) {
                     throw new SemanticException("Variable '" + len.variable() + "' is used but not defined.");
                 }
             }

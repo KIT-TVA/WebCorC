@@ -1,7 +1,6 @@
 package edu.kit.cbc.common.corc.parsing.java;
 
 import edu.kit.cbc.common.corc.cbcmodel.JavaVariable;
-import edu.kit.cbc.common.corc.cbcmodel.JavaVariableKind;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -33,14 +32,12 @@ public class Scope {
         this.variables.add(variable);
     }
 
-    public void addVariable(String variable) {
-        this.addVariable(new JavaVariable(variable, JavaVariableKind.GLOBAL));
-    }
-
-    public boolean containsVariable(String variable) {
-        //TODO: The contains is a major bug potention for example "i" is contained in "index" needs to be cleaned up with the rewrite of JavaVariable
+    public boolean containsVariableWithName(String variable) {
+        System.out.println(System.lineSeparator());
+        this.variables.forEach(it -> System.out.println(it.getType() + "|" + it.getName() + "|" + it.getKind()));
+        System.out.println(System.lineSeparator());
         return this.variables.stream().anyMatch(it ->
-            it.getName().contains(variable)
+            it.getName().equals(variable)
         );
     }
 
@@ -78,7 +75,7 @@ public class Scope {
         otherScope.classes.forEach(this::addClass);
     }
 
-    public void addAllVariables(Set<String> variables) {
+    public void addAllVariables(List<JavaVariable> variables) {
         variables.forEach(this::addVariable);
     }
 }

@@ -20,7 +20,6 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashSet;
 import java.util.List;
 import java.util.StringJoiner;
 import java.util.stream.Collectors;
@@ -168,15 +167,14 @@ public class KeYProof {
         if (tree instanceof OldTree(IdentTree variable)) {
             String varName = variable.name();
             String oldVarName = varName + "_oldVal";
-            String javaVar = variables.stream()
-                .map(JavaVariable::getName)
-                .filter(name -> name.endsWith(" " + varName))
+            JavaVariable javaVar = variables.stream()
+                .filter(it -> it.getName().equals(varName))
                 .findFirst()
-                .map(name -> name.substring(0, name.length() - varName.length()) + oldVarName)
-                .orElse("int " + oldVarName);
-            if (variables.stream().noneMatch(var -> var.getName().equals(javaVar))) {  
+                .map(it -> new JavaVariable(it.getType(), oldVarName, it.getKind()))
+                .orElse(new JavaVariable("int", oldVarName, JavaVariableKind.GLOBAL));
+            if (variables.stream().noneMatch(var -> var.getName().equals(javaVar.getName()))) {
                 assignments.add(new Assignment(oldVarName, varName));
-                variables.add(new JavaVariable(javaVar, JavaVariableKind.LOCAL));
+                variables.add(javaVar);
             }
         } else if (tree instanceof BinaryOperationTree binOp) {
             this.extractOldVariables(binOp.lhs(), assignments, variables);

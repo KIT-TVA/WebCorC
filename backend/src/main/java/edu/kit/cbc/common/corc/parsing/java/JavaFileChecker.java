@@ -82,7 +82,8 @@ public final class JavaFileChecker {
                                     method.getNameAsString(),
                                     method.getParameters().stream().map(parameter ->
                                         new JavaVariable(
-                                            parameter.getTypeAsString() + " " + parameter.getNameAsString(),
+                                            parameter.getTypeAsString(),
+                                            parameter.getNameAsString(),
                                             JavaVariableKind.LOCAL
                                         )
                                     ).toList()

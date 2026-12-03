@@ -86,7 +86,7 @@ public final class CodeGenerator {
                 currentTabDepth--;
             }
 
-            tabbed.append(TAB_SPACES.repeat(currentTabDepth));
+            tabbed.repeat(TAB_SPACES, currentTabDepth);
             tabbed.append(line);
             tabbed.append('\n');
 

@@ -13,6 +13,7 @@ import lombok.Setter;
 @NoArgsConstructor
 @Serdeable
 public class JavaVariable implements Generatable {
+    private String type;
     private String name;
     private JavaVariableKind kind;
 
