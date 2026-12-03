@@ -29,7 +29,9 @@ import lombok.Builder;
 @Serdeable
 public class KeYProof {
 
-    private static final String INCLUDE_FILES = "\\include  \"../../..%s\";\n";
+    // Included files are copied next to the generated .key file (see createProofFile),
+    // so they are referenced by file name only instead of a fragile "../../.." + absolute path.
+    private static final String INCLUDE_FILES = "\\include  \"%s\";\n";
     private static final String INCLUDE_JAVA_DIRECTORIES = "\\javaSource  \"../../..%s\";\n";
     private static final String KEY_HEADER = """
         \\programVariables {
@@ -119,7 +121,7 @@ public class KeYProof {
         );
 
         for (Path included : this.includedFiles) {
-            header.add(INCLUDE_FILES.formatted(included));
+            header.add(INCLUDE_FILES.formatted(included.getFileName()));
         }
 
         for (Path javaSource : this.javaSrcDirectories) {
