@@ -3,6 +3,9 @@ services:
     image: rustfs/rustfs:latest
     env_file:
       - docker-compose.env
+      # Untracked, server-only overrides for API keys and secrets (see docker-compose.secrets.env.example)
+      - path: docker-compose.secrets.env
+        required: false
     volumes:
       - ./data/rustfs/:/data/rustfs
     ports:
@@ -22,6 +25,9 @@ services:
       dockerfile: backend/Dockerfile
     env_file:
       - docker-compose.env
+      # Untracked, server-only overrides for API keys and secrets (see docker-compose.secrets.env.example)
+      - path: docker-compose.secrets.env
+        required: false
     depends_on:
       rustfs:
         condition: service_started

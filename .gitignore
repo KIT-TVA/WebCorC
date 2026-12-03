@@ -135,6 +135,9 @@ frontend/.angular
 # Data from docker production deployment
 data/
 
+# Real API keys and secrets of a deployment (overrides docker-compose.env)
+docker-compose.secrets.env
+
 frontend/yarn.lock
 
 # graft's local graph cache — regenerable, not committed (run `graft build`).
