@@ -51,6 +51,7 @@ public class VerificationJob extends Thread {
             .proofFolder(proofFolder)
             .includeFiles(new ArrayList<>())
             .javaSrcFiles(new ArrayList<>())
+            .javaSrcDirectories(new ArrayList<>())
             .existingProofFiles(new ArrayList<>())
             .logger((msg) -> log(msg));
 
