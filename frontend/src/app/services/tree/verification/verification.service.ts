@@ -30,6 +30,22 @@ export function isVerificationComplete(line: string): boolean {
   return parseVerificationLogLine(line).message === VERIFICATION_COMPLETE;
 }
 
+/** Converts a "[HH:mm:ss]" timestamp into seconds since midnight. */
+function timestampToSeconds(timestamp: string): number {
+  const [h, m, s] = timestamp.slice(1, -1).split(":").map(Number);
+  return h * 3600 + m * 60 + s;
+}
+
+/** Formats a duration in seconds as e.g. "42s", "3m 5s" or "1h 2m 3s". */
+export function formatDuration(totalSeconds: number): string {
+  const h = Math.floor(totalSeconds / 3600);
+  const m = Math.floor((totalSeconds % 3600) / 60);
+  const s = totalSeconds % 60;
+  if (h > 0) return `${h}h ${m}m ${s}s`;
+  if (m > 0) return `${m}m ${s}s`;
+  return `${s}s`;
+}
+
 /**
  * Service to distribute the verification result from the http response to the tree service.
  * @see TreeService
@@ -48,6 +64,9 @@ export class VerificationService {
 
   constructor() {}
 
+  /** Backend timestamp of "verification initialized" per console group, used for the total duration. */
+  private initializedAt = new WeakMap<ConsoleLogGroup, string>();
+
   public beginVerificationLog() {
     const group = this.consoleService.addGroup();
     this.consoleService.setGroupStatus(group, "RUNNING");
@@ -65,11 +84,23 @@ export class VerificationService {
         this.consoleService.beginLoading("verifying");
         break;
       case "verification initialized":
+        if (timestamp) {
+          this.initializedAt.set(group, timestamp);
+        }
         this.consoleService.addLineToGroup(group, new ConsoleInfoLine(withTimestamp("Verification initialized.")));
         break;
-      case VERIFICATION_COMPLETE:
-        this.consoleService.addLineToGroup(group, new ConsoleInfoLine(withTimestamp("Verification complete.")));
+      case VERIFICATION_COMPLETE: {
+        const start = this.initializedAt.get(group);
+        let text = "Verification completed.";
+        if (start && timestamp) {
+          // Add a day if the verification ran past midnight
+          const seconds =
+            (timestampToSeconds(timestamp) - timestampToSeconds(start) + 86400) % 86400;
+          text = `Verification completed in ${formatDuration(seconds)}.`;
+        }
+        this.consoleService.addLineToGroup(group, new ConsoleInfoLine(withTimestamp(text)));
         break;
+      }
       default:
         this.consoleService.addLineToGroup(group, new ConsoleInfoLine(withTimestamp(message)));
         break;
