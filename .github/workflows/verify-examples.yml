@@ -1,0 +1,85 @@
+name: Verify Examples
+
+# Verifies every example program of the "Load example" dialog with the real backend (KeY).
+# Fails unless all examples are proven.
+on:
+  push:
+    branches: [dev, main]
+  pull_request:
+    branches: [dev, main]
+  workflow_dispatch:
+
+jobs:
+  verify-examples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: backend/Dockerfile
+          tags: webcorc-backend:ci
+          load: true
+          cache-from: type=gha,scope=webcorc-backend
+          cache-to: type=gha,mode=max,scope=webcorc-backend
+
+      - name: Start file storage and database
+        run: |
+          docker compose -f docker-compose.ci.yml up -d rustfs mongo
+          # The backend creates its bucket only once on startup, so rustfs must be reachable first
+          for i in $(seq 1 60); do
+            curl -s -o /dev/null --max-time 5 http://localhost:9000 && exit 0
+            sleep 2
+          done
+          echo "rustfs did not become reachable"; exit 1
+
+      - name: Start backend
+        run: |
+          docker compose -f docker-compose.ci.yml up -d webcorc-backend
+          for i in $(seq 1 90); do
+            logs=$(docker compose -f docker-compose.ci.yml logs webcorc-backend)
+            if echo "$logs" | grep -qE "created new bucket|found bucket"; then
+              curl -s -o /dev/null --max-time 5 http://localhost:8080/projects/health-check && exit 0
+            elif echo "$logs" | grep -qE "Error occurred executing @Async method \[void onApplicationEvent|exception occured when creating bucket"; then
+              # Bucket creation is only attempted once, so there is no point in waiting any longer
+              echo "backend could not create its bucket"; echo "$logs"; exit 1
+            fi
+            sleep 2
+          done
+          echo "backend did not start or could not create its bucket"
+          docker compose -f docker-compose.ci.yml logs webcorc-backend
+          exit 1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: ./frontend
+
+      - name: Verify all examples
+        run: npm run verify-examples
+        working-directory: ./frontend
+        env:
+          API_URL: http://localhost:8080
+          JOB_TIMEOUT_MS: "600000"
+
+      - name: Backend log
+        if: always()
+        run: docker compose -f docker-compose.ci.yml logs webcorc-backend
+
+      - name: Stop containers
+        if: always()
+        run: docker compose -f docker-compose.ci.yml down -v

@@ -1,0 +1,33 @@
+# Minimal backend stack for CI (used by .github/workflows/verify-examples.yml).
+# The backend image is built by the workflow and tagged webcorc-backend:ci.
+services:
+  rustfs:
+    image: rustfs/rustfs:latest
+    environment:
+      RUSTFS_VOLUMES: "/data/rustfs"
+      RUSTFS_ADDRESS: "0.0.0.0:9000"
+      # Must match aws.region in backend/src/main/resources/application.yml,
+      # otherwise creating the bucket fails with "location constraint does not match"
+      RUSTFS_REGION: "eu-west-1"
+      RUSTFS_ACCESS_KEY: "ci-access-key"
+      RUSTFS_SECRET_KEY: "ci-secret-key"
+    ports:
+      - "9000:9000"
+
+  mongo:
+    image: mongo:7
+    ports:
+      - "27017:27017"
+
+  webcorc-backend:
+    image: webcorc-backend:ci
+    environment:
+      MONGODB_URI: "mongodb://mongo:27017/webcorc-backend"
+      MICRONAUT_RUSTFS_ADDRESS: "http://rustfs:9000"
+      RUSTFS_ACCESS_KEY: "ci-access-key"
+      RUSTFS_SECRET_KEY: "ci-secret-key"
+    ports:
+      - "8080:8080"
+    depends_on:
+      - rustfs
+      - mongo
