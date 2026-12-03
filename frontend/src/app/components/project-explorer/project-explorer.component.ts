@@ -165,7 +165,22 @@ export class ProjectExplorerComponent {
     // Build nodes and inject a synthetic RenameProjectElement next to the element being renamed
     const nodes: TreeNode<ProjectElement>[] = [];
 
-    for (const element of content) {
+    // Directories first, then files, each alphabetically; the rubbish bin always goes last.
+    // Sort a copy so the project model's order is left untouched.
+    const sorted = [...content].sort((a, b) => {
+      const aBin = this.isRubbishBin(a, content);
+      const bBin = this.isRubbishBin(b, content);
+      if (aBin !== bBin) return aBin ? 1 : -1;
+      const aDir = a instanceof ProjectDirectory;
+      const bDir = b instanceof ProjectDirectory;
+      if (aDir !== bDir) return aDir ? -1 : 1;
+      return a.name.localeCompare(b.name, undefined, {
+        numeric: true,
+        sensitivity: "base",
+      });
+    });
+
+    for (const element of sorted) {
       // Hide most hidden elements from the root, but always show the rubbish bin
       if (
         element.name.startsWith(".") &&
@@ -215,12 +230,19 @@ export class ProjectExplorerComponent {
         }
       }
       if (pseudoElement instanceof ProjectFile) {
-        switch (pseudoElement.type) {
+        // Use the file extension: `type` is only DIAGRAM_FILE/CODE_FILE and key files are CodeFiles too.
+        // Icons match the ones on the "new file" buttons.
+        const extension = element.name.includes(".")
+          ? element.name.substring(element.name.lastIndexOf(".") + 1)
+          : "";
+        switch (extension) {
           case "diagram":
             icon = "pi pi-sitemap";
             break;
-          case "java":
           case "key":
+            icon = "pi pi-key";
+            break;
+          case "java":
           default:
             icon = "pi pi-code";
         }
