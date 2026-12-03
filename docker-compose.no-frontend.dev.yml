@@ -4,6 +4,9 @@ services:
 
     env_file:
       - docker-compose.env
+      # Untracked overrides for API keys (see docker-compose.secrets.env.example)
+      - path: docker-compose.secrets.env
+        required: false
     ports:
       - "9000:9000"
       - "9001:9001"
@@ -30,6 +33,9 @@ services:
       dockerfile: backend/dev.Dockerfile
     env_file:
       - docker-compose.env
+      # Untracked overrides for API keys (see docker-compose.secrets.env.example)
+      - path: docker-compose.secrets.env
+        required: false
     environment:
       DEVELOPMENT: true
     ports:
