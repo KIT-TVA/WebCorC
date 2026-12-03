@@ -64,8 +64,13 @@ jobs:
           username: ${{ secrets.MAIN_USER }}
           key: ${{ secrets.MAIN_PRIVATE_KEY }}
           script: |
-            cd /opt/WebCorC
-            
+            # Stop at the first failing command, so a failed deployment marks the job as failed
+            # instead of reporting success while the old containers keep running.
+            set -euo pipefail
+
+            # Lowercase: the deployment lives in /opt/webcorc on the server (paths are case-sensitive)
+            cd /opt/webcorc
+
             # Pull latest changes to get the updated docker-compose.yml
             git pull
 
