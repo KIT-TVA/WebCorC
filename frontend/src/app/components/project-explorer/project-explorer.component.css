@@ -41,6 +41,11 @@ p-tree {
   display: none;
 }
 
+/* File icons are PrimeNG's built-in node icon; match the icon-to-label spacing of directories (gap-2 = 0.5rem) */
+:host ::ng-deep .p-tree-node:not(.explorer-directory) > .p-tree-node-content {
+  gap: 0.5rem;
+}
+
 :host ::ng-deep .explorer-node-icon {
   color: var(--p-tree-node-icon-color);
 }
