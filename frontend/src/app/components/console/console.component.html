@@ -1,25 +1,7 @@
 <div class="consoleContainer">
   <div class="actions">
     <h3>Console</h3>
-    @if (service.loading()) {
-      <p-progressSpinner
-        [dt]="{
-          root: {
-            colorOne: '{primary.900}',
-            colorTwo: '{primary.900}',
-            colorThree: '{primary.900}',
-            colorFour: '{primary.900}',
-          },
-        }"
-        class="spinner w-4 h-4"
-      >
-      </p-progressSpinner>
-      <span class="self-center px-2">
-        {{ service.loadingMessage() }}
-      </span>
-    } @else {
-      <span class="spinner"></span>
-    }
+    <span class="spacer"></span>
     <p-button
       class="button"
       plain

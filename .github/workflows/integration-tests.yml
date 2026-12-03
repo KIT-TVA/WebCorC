@@ -30,7 +30,9 @@ jobs:
           cache: maven
 
       - name: Run integration tests
-        run: ./mvnw verify -Dskip.unit.tests=true -Dmicronaut.test.resources.enabled=false
+        # Use the Maven provided by the runner: ./mvnw downloads its wrapper jar on every run,
+        # and when that download fails the job dies with "Could not find MavenWrapperMain".
+        run: mvn -B verify -Dskip.unit.tests=true -Dmicronaut.test.resources.enabled=false
         working-directory: ./backend
         env:
           DEVELOPMENT: "true"

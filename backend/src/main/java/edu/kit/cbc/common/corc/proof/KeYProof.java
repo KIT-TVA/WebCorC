@@ -20,6 +20,7 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
 import java.util.List;
 import java.util.StringJoiner;
 import java.util.stream.Collectors;
@@ -119,7 +120,7 @@ public class KeYProof {
         );
 
         for (Path included : this.includedFiles) {
-            header.add(INCLUDE_FILES.formatted(included));
+            header.add(INCLUDE_FILES.formatted(included.getFileName()));
         }
 
         for (Path javaSource : this.javaSrcDirectories) {
