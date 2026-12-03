@@ -54,7 +54,7 @@ export class TreeService {
         this._renames = [];
         this._globalConditions = [];
         newFormula.javaVariables.forEach((variable) => {
-            this.addVariable(variable.name, variable.kind);
+            this.addVariable(variable.type + " " + variable.name, variable.kind);
         });
         if (newFormula.renamings) {
             newFormula.renamings.forEach((renaming) => {
@@ -139,9 +139,9 @@ export class TreeService {
         this._exportNotifier.next();
     }
 
-    public addVariable(name: string, kind: JavaVariableKind): boolean {
+    public addVariable(typeAndName: string, kind: JavaVariableKind): boolean {
         const sizeBeforeAdd = this._variables.length;
-        const newVariable = new JavaVariable(name, kind);
+        const newVariable = new JavaVariable(typeAndName, kind);
 
         let isDuplicate: boolean = false;
         this._variables.forEach((val) => {
