@@ -141,11 +141,14 @@ public class VerificationJob extends Thread {
     }
 
     private void log(String message) {
-        log += String.format(LOGGER_FORMAT, this.getCurrentTimestamp(), message);
+        String line = String.format(LOGGER_FORMAT, this.getCurrentTimestamp(), message);
+        log += line;
 
-        //Call all listeners. The listener returns true if it detects that its WebSocket connection was closed,
+        //Call all listeners with the same timestamped line that is replayed from the log on connect.
+        //The listener returns true if it detects that its WebSocket connection was closed,
         //so it will be removed from the listener pool
-        listeners.removeIf(l -> l.apply(message));
+        String liveLine = line.stripTrailing();
+        listeners.removeIf(l -> l.apply(liveLine));
     }
 
     private String getCurrentTimestamp() {
