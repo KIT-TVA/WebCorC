@@ -29,7 +29,7 @@ import lombok.Builder;
 @Serdeable
 public class KeYProof {
 
-    private static final String INCLUDE_FILES = "\\include  \"../../..%s\";\n";
+    private static final String INCLUDE_FILES = "\\include  \"%s\";\n";
     private static final String INCLUDE_JAVA_DIRECTORIES = "\\javaSource  \"../../..%s\";\n";
     private static final String KEY_HEADER = """
         \\programVariables {
