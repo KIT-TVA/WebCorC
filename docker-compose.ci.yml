@@ -6,6 +6,9 @@ services:
     environment:
       RUSTFS_VOLUMES: "/data/rustfs"
       RUSTFS_ADDRESS: "0.0.0.0:9000"
+      # Must match aws.region in backend/src/main/resources/application.yml,
+      # otherwise creating the bucket fails with "location constraint does not match"
+      RUSTFS_REGION: "eu-west-1"
       RUSTFS_ACCESS_KEY: "ci-access-key"
       RUSTFS_SECRET_KEY: "ci-secret-key"
     ports:

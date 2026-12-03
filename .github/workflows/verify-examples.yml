@@ -36,7 +36,7 @@ jobs:
           docker compose -f docker-compose.ci.yml up -d rustfs mongo
           # The backend creates its bucket only once on startup, so rustfs must be reachable first
           for i in $(seq 1 60); do
-            curl -s -o /dev/null http://localhost:9000 && exit 0
+            curl -s -o /dev/null --max-time 5 http://localhost:9000 && exit 0
             sleep 2
           done
           echo "rustfs did not become reachable"; exit 1
@@ -45,8 +45,12 @@ jobs:
         run: |
           docker compose -f docker-compose.ci.yml up -d webcorc-backend
           for i in $(seq 1 90); do
-            if docker compose -f docker-compose.ci.yml logs webcorc-backend | grep -qE "created new bucket|found bucket"; then
-              curl -s -o /dev/null http://localhost:8080/projects/health-check && exit 0
+            logs=$(docker compose -f docker-compose.ci.yml logs webcorc-backend)
+            if echo "$logs" | grep -qE "created new bucket|found bucket"; then
+              curl -s -o /dev/null --max-time 5 http://localhost:8080/projects/health-check && exit 0
+            elif echo "$logs" | grep -qE "Error occurred executing @Async method \[void onApplicationEvent|exception occured when creating bucket"; then
+              # Bucket creation is only attempted once, so there is no point in waiting any longer
+              echo "backend could not create its bucket"; echo "$logs"; exit 1
             fi
             sleep 2
           done
