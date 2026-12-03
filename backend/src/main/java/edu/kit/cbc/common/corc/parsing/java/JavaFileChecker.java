@@ -20,19 +20,25 @@ import java.util.Optional;
 public final class JavaFileChecker {
     private static final ParserConfiguration.LanguageLevel JAVA_LANGUAGE_LEVEL = ParserConfiguration.LanguageLevel.JAVA_17;
 
-    private final String projectId;
+    private final Optional<String> projectId;
     private final FilesController filesController;
 
     public JavaFileChecker(Optional<String> projectId, FilesController filesController) {
-        this.projectId = projectId.orElse("");
+        this.projectId = projectId;
         this.filesController = filesController;
     }
 
     public Scope checkFiles() throws SemanticException {
+        // Without a project there are no Java files to check. An empty project id must not be
+        // passed on to the file storage: it would list the files of all projects in the bucket.
+        if (projectId.isEmpty() || projectId.get().isBlank()) {
+            return new Scope();
+        }
+
         List<Path> paths;
 
         try {
-            paths = filesController.retrieveFiles(projectId, ".java", "");
+            paths = filesController.retrieveFiles(projectId.get(), ".java", "");
         } catch (IOException e) {
             throw new SemanticException("could not load all java files of project");
         }
