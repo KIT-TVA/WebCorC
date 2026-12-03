@@ -125,7 +125,6 @@ public class SemanticChecker {
             }
             case IdentTree id -> {
                 String name = id.name();
-                System.out.println(System.lineSeparator() + name + System.lineSeparator());
                 if (!scope.containsVariableWithName(name) && IGNORED_VARIABLES.stream().noneMatch(name::equalsIgnoreCase)) {
                     throw new SemanticException("Variable '" + name + "' is used but not defined.");
                 }
