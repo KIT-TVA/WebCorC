@@ -68,6 +68,8 @@ export class VerificationService {
         this.consoleService.addLineToGroup(group, new ConsoleInfoLine(withTimestamp("Verification initialized.")));
         break;
       case VERIFICATION_COMPLETE:
+        this.consoleService.addLineToGroup(group, new ConsoleInfoLine(withTimestamp("Verification complete.")));
+        break;
       default:
         this.consoleService.addLineToGroup(group, new ConsoleInfoLine(withTimestamp(message)));
         break;
