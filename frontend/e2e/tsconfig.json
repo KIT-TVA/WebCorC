@@ -1,0 +1,10 @@
+/* Type-checks the CI scripts in e2e/, which run in Node via tsx and import app code from src/. */
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["**/*.ts"]
+}

@@ -36,6 +36,7 @@
         <i class="pi pi-share-alt"></i>
         Share
       </p-button>
+      <app-export-button></app-export-button>
       <p-button (click)="generateCode()" [disabled]="!treeService.rootFormula || projectService.shouldCreateProject">
         <i class="pi pi-code"></i>
         Generate code
@@ -55,7 +56,7 @@
   <mat-drawer
     #drawer
     mode="over"
-    class="max-w-1/2 min-w-1/5 overflow-hidden"
+    class="w-fit! min-w-80 overflow-hidden"
   >
     <app-project-explorer></app-project-explorer>
   </mat-drawer>

@@ -51,6 +51,7 @@ public class VerificationJob extends Thread {
             .proofFolder(proofFolder)
             .includeFiles(new ArrayList<>())
             .javaSrcFiles(new ArrayList<>())
+            .javaSrcDirectories(new ArrayList<>())
             .existingProofFiles(new ArrayList<>())
             .logger((msg) -> log(msg));
 
@@ -58,13 +59,16 @@ public class VerificationJob extends Thread {
             List<Path> includeFiles = filesController.retrieveFiles(projectId.get(), ".key", "include");
             List<Path> javaSrcFiles = filesController.retrieveFiles(projectId.get(), ".java", "javaSrc");
             List<Path> existingKeyFiles = filesController.retrieveFiles(projectId.get(), ".key", "proofs");
+            List<Path> javaSrcDirectories = filesController.retrieveFileFolders(projectId.get(), ".java", "");
 
             LOGGER.info("Included KeY-Files: " + includeFiles);
             LOGGER.info("Included Java-Files: " + javaSrcFiles);
+            LOGGER.info("Included Java-File-Directories: " + javaSrcDirectories);
             LOGGER.info("Existing Proof-Files: " + existingKeyFiles);
             context.includeFiles(includeFiles);
             context.javaSrcFiles(javaSrcFiles);
             context.existingProofFiles(existingKeyFiles);
+            context.javaSrcDirectories(javaSrcDirectories);
         }
         log("verification initialized");
     }
@@ -84,7 +88,12 @@ public class VerificationJob extends Thread {
                 }).toList();
 
                 for (Path projectFile : proofFiles) {
-                    String statementName = projectFile.getFileName().toString().split("_")[0];
+                    // Strip the extension first so files without "_<n>" (e.g. copied include files
+                    // like generatedPredicates.key) don't end up in a folder named "<name>.key".
+                    String fileName = projectFile.getFileName().toString();
+                    int extensionStart = fileName.lastIndexOf('.');
+                    String baseName = extensionStart > 0 ? fileName.substring(0, extensionStart) : fileName;
+                    String statementName = baseName.split("_")[0];
                     Path uploadPath = Path.of("proofs/" + statementName + "/");
                     uploadPath = uploadPath.resolve(projectFile.getFileName().toString());
                     filesController.uploadBytes(Files.readAllBytes(projectFile), projectId.get(), uploadPath);
@@ -138,11 +147,14 @@ public class VerificationJob extends Thread {
     }
 
     private void log(String message) {
-        log += String.format(LOGGER_FORMAT, this.getCurrentTimestamp(), message);
+        String line = String.format(LOGGER_FORMAT, this.getCurrentTimestamp(), message);
+        log += line;
 
-        //Call all listeners. The listener returns true if it detects that its WebSocket connection was closed,
+        //Call all listeners with the same timestamped line that is replayed from the log on connect.
+        //The listener returns true if it detects that its WebSocket connection was closed,
         //so it will be removed from the listener pool
-        listeners.removeIf(l -> l.apply(message));
+        String liveLine = line.stripTrailing();
+        listeners.removeIf(l -> l.apply(liveLine));
     }
 
     private String getCurrentTimestamp() {

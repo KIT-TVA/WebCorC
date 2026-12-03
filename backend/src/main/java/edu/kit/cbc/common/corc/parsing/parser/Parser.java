@@ -13,6 +13,7 @@ import edu.kit.cbc.common.corc.parsing.lexer.Separator;
 import edu.kit.cbc.common.corc.parsing.parser.ast.ArrayAcessTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.BinaryOperationTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.CallTree;
+import edu.kit.cbc.common.corc.parsing.parser.ast.ClassCallTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.IdentTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.IntLiteralTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.LengthTree;
@@ -41,7 +42,29 @@ public abstract class Parser {
         return parseExpressionWithPrecedence(Operator.OperatorType.maxPrecedence());
     }
 
-    protected Tree parseCall() {
+    protected Tree parseClassCall() {
+        final Identifier predicateName = tokenSource.expectIdentifier();
+        tokenSource.expectSeparator(Separator.SeparatorType.DOT);
+
+        if (this.tokenSource.hasMore()
+            && this.tokenSource.peek() instanceof Identifier) {
+
+            if (this.tokenSource.hasMore(1)
+                && this.tokenSource.peek(1) instanceof Separator separator
+                && separator.type() == Separator.SeparatorType.PAREN_OPEN) {
+                return new ClassCallTree(new IdentTree(predicateName.identifier()), this.parseCall());
+            }
+
+            final Identifier second = this.tokenSource.expectIdentifier();
+            if (second.identifier().equals("length")) {
+                return new LengthTree(predicateName.identifier());
+            }
+        }
+
+        throw new ParseException("Expected a member after '.'");
+    }
+
+    protected CallTree parseCall() {
         final Identifier predicateName = tokenSource.expectIdentifier();
         tokenSource.expectSeparator(Separator.SeparatorType.PAREN_OPEN);
         List<Tree> params = new ArrayList<>();
@@ -118,7 +141,9 @@ public abstract class Parser {
 
                 yield new OldTree(new IdentTree(var.identifier()));
             }
-            case Operator(Operator.OperatorType type, var ignored) when type == Operator.OperatorType.FORALL -> {
+            case Operator(Operator.OperatorType type, var ignored)
+                when type == Operator.OperatorType.FORALL || type == Operator.OperatorType.EXISTS -> {
+
                 this.tokenSource.consume();
                 this.tokenSource.expectKeyword(Keyword.KeywordType.INT);
                 final Identifier var = this.tokenSource.expectIdentifier();
@@ -128,19 +153,11 @@ public abstract class Parser {
                 Tree conditionTree = parseExpression();
                 this.tokenSource.expectSeparator(Separator.SeparatorType.PAREN_CLOSE);
 
-                yield new ForAllTree(new IdentTree(var.identifier()), conditionTree);
-            }
-            case Operator(Operator.OperatorType type, var ignored) when type == Operator.OperatorType.EXISTS -> {
-                this.tokenSource.consume();
-                this.tokenSource.expectKeyword(Keyword.KeywordType.INT);
-                final Identifier var = this.tokenSource.expectIdentifier();
-                this.tokenSource.expectSeparator(Separator.SeparatorType.SEMICOLON);
-
-                this.tokenSource.expectSeparator(Separator.SeparatorType.PAREN_OPEN);
-                Tree conditionTree = parseExpression();
-                this.tokenSource.expectSeparator(Separator.SeparatorType.PAREN_CLOSE);
-
-                yield new ExistsTree(new IdentTree(var.identifier()), conditionTree);
+                if (type == Operator.OperatorType.FORALL) {
+                    yield new ForAllTree(new IdentTree(var.identifier()), conditionTree);
+                } else {
+                    yield new ExistsTree(new IdentTree(var.identifier()), conditionTree);
+                }
             }
             case Identifier ident -> {
                 if (this.tokenSource.hasMore(1) && this.tokenSource.peek(1) instanceof Separator(Separator.SeparatorType type, var ignored)) {
@@ -151,16 +168,7 @@ public abstract class Parser {
                         yield this.parseArrayAccess();
                     }
                     if (type == Separator.SeparatorType.DOT) {
-                        //chained call (for example this.doThat())
-                        Identifier var = this.tokenSource.expectIdentifier();
-                        this.tokenSource.expectSeparator(Separator.SeparatorType.DOT);
-                        Identifier secondVar = this.tokenSource.expectIdentifier();
-
-                        if (secondVar.identifier().equals("length")) {
-                            yield new LengthTree(var.identifier());
-                        } else {
-                            yield new IdentTree(var.identifier() + "." + secondVar.identifier());
-                        }
+                        yield this.parseClassCall();
                     }
                 }
                 this.tokenSource.consume();
