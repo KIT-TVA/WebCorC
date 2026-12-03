@@ -72,7 +72,8 @@ jobs:
             cd /opt/webcorc
 
             # Pull latest changes to get the updated docker-compose.yml
-            git pull
+            # The checkout in /opt/webcorc belongs to root, the SSH user may not write to it
+            sudo git pull
 
             REPO_OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
             echo "${{ secrets.GITHUB_TOKEN }}" | sudo docker login ghcr.io -u ${{ github.actor }} --password-stdin
