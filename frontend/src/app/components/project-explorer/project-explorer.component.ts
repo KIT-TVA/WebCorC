@@ -242,6 +242,9 @@ export class ProjectExplorerComponent {
           case "key":
             icon = "pi pi-key";
             break;
+          case "proof":
+            icon = "pi pi-verified";
+            break;
           case "java":
           default:
             icon = "pi pi-code";
