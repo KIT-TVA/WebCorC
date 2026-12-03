@@ -61,11 +61,18 @@ public final class ProgramParser extends Parser {
     protected Tree parseStatement() {
         if (tokenSource.hasMore() && tokenSource.peek() instanceof Identifier) {
             LValue lvalue = null;
+
             if (tokenSource.peek(1) instanceof Separator sep) {
-                //METHOD CALL
+                //DIRECT METHOD CALL
                 if (sep.type() == Separator.SeparatorType.PAREN_OPEN) {
 
                     Tree call = parseCall();
+                    tokenSource.expectSeparator(Separator.SeparatorType.SEMICOLON);
+                    return call;
+                }
+                //METHOD CALL ON CLASS
+                if (sep.type() == Separator.SeparatorType.DOT) {
+                    Tree call = parseClassCall();
                     tokenSource.expectSeparator(Separator.SeparatorType.SEMICOLON);
                     return call;
                 }

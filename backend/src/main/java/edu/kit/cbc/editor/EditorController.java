@@ -5,6 +5,7 @@ import edu.kit.cbc.common.Problem;
 import edu.kit.cbc.common.corc.cbcmodel.CbCFormula;
 import edu.kit.cbc.common.corc.codegeneration.CodeGenerator;
 import edu.kit.cbc.common.corc.diagramexport.DiagramExporter;
+import edu.kit.cbc.common.corc.parsing.SemanticChecker;
 import edu.kit.cbc.editor.llm.LLMClientRegistry;
 import edu.kit.cbc.editor.llm.LLMQueryDto;
 import edu.kit.cbc.editor.llm.LLMResponse;
@@ -27,8 +28,6 @@ import java.io.IOException;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Optional;
-import java.util.UUID;
 import java.util.UUID;
 import java.util.logging.Logger;
 
@@ -74,7 +73,7 @@ public class EditorController {
     public HttpResponse<?> verify(@QueryValue Optional<String> projectId, @Body @Valid CbCFormula formula)
         throws IOException {
         try {
-            edu.kit.cbc.common.corc.parsing.SemanticChecker.checkVariables(formula);
+            SemanticChecker.check(projectId, formula, filesController);
         } catch (edu.kit.cbc.common.corc.parsing.SemanticException e) {
 
             return HttpResponse

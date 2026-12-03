@@ -20,9 +20,8 @@ import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
+import java.util.StringJoiner;
 import java.util.stream.Collectors;
 import lombok.Builder;
 
@@ -31,6 +30,7 @@ import lombok.Builder;
 public class KeYProof {
 
     private static final String INCLUDE_FILES = "\\include  \"../../..%s\";\n";
+    private static final String INCLUDE_JAVA_DIRECTORIES = "\\javaSource  \"../../..%s\";\n";
     private static final String KEY_HEADER = """
         \\programVariables {
             %s
@@ -53,6 +53,7 @@ public class KeYProof {
 
     private final List<Path> includedFiles;
     private final List<Path> javaSrcFiles;
+    private final List<Path> javaSrcDirectories;
     private final List<Path> existingProofFiles;
     private final Path proofFolder;
     private final Condition preCondition;
@@ -105,11 +106,11 @@ public class KeYProof {
 
     @Override
     public String toString() {
-        return this.printKeYHeader() + printKeYBody();
+        return this.generateKeYHeader() + generateKeYBody();
     }
 
-    private String printKeYHeader() {
-        String header  = "";
+    private String generateKeYHeader() {
+        StringJoiner header  = new StringJoiner("");
 
         this.extractOldVariables(
             this.postCondition.getParsedCondition(),
@@ -118,18 +119,19 @@ public class KeYProof {
         );
 
         for (Path included : this.includedFiles) {
-            header += String.format(INCLUDE_FILES, included);
+            header.add(INCLUDE_FILES.formatted(included));
         }
 
-        header += String.format(
-            KEY_HEADER,
-            this.printProgramVariables()
-        );
+        for (Path javaSource : this.javaSrcDirectories) {
+            header.add(INCLUDE_JAVA_DIRECTORIES.formatted(javaSource));
+        }
 
-        return header;
+        header.add(KEY_HEADER.formatted(this.printProgramVariables()));
+
+        return header.toString();
     }
 
-    private String printKeYBody() {
+    private String generateKeYBody() {
         StringBuilder assignments = new StringBuilder();
 
         for (Assignment ass : this.additionalAssignments) {
