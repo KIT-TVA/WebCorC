@@ -8,7 +8,10 @@ import { Injectable, inject } from "@angular/core";
 import { ICBCFormula, LocalCBCFormula } from "../../../types/CBCFormula";
 import { environment } from "../../../../environments/environment";
 import { catchError, EMPTY, map, Observable, of, tap, throwError } from "rxjs";
-import { VerificationService } from "../verification/verification.service";
+import {
+  isVerificationComplete,
+  VerificationService,
+} from "../verification/verification.service";
 import { ConsoleService } from "../../console/console.service";
 import { ProjectService } from "../../project/project.service";
 import { CbcFormulaMapperService } from "../../project/mapper/cbc-formula-mapper.service";
@@ -90,7 +93,7 @@ export class NetworkJobService {
         );
         const consoleGroup = this.verificationService.beginVerificationLog();
         ws.messages$.subscribe((msg: string) => {
-          if (msg === "verification complete") {
+          if (isVerificationComplete(msg)) {
             ws.disconnect();
             this.http
               .get<ICBCFormula>(
@@ -176,7 +179,7 @@ export class NetworkJobService {
         );
         const consoleGroup = this.verificationService.beginVerificationLog();
         ws.messages$.subscribe((msg: string) => {
-          if (msg === "verification complete") {
+          if (isVerificationComplete(msg)) {
             ws.disconnect();
             this.http
               .get<ICBCFormula>(

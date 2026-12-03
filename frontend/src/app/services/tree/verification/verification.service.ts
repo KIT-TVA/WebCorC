@@ -9,6 +9,27 @@ import { AbstractStatementNode } from "../../../types/statements/nodes/abstract-
 import { GlobalSettingsService } from "../../global-settings.service";
 import { ConsoleInfoLine, ConsoleLogGroup } from "../../console/log";
 
+export const VERIFICATION_COMPLETE = "verification complete";
+
+/**
+ * Splits a verification log line from the backend websocket ("[HH:mm:ss] message")
+ * into its timestamp and message. Lines without a timestamp are returned as message only.
+ */
+export function parseVerificationLogLine(line: string): {
+  timestamp?: string;
+  message: string;
+} {
+  const match = /^(\[\d{2}:\d{2}:\d{2}\])\s(.*)$/s.exec(line.trim());
+  return match
+    ? { timestamp: match[1], message: match[2] }
+    : { message: line.trim() };
+}
+
+/** True if the websocket line signals the end of the verification job (with or without timestamp). */
+export function isVerificationComplete(line: string): boolean {
+  return parseVerificationLogLine(line).message === VERIFICATION_COMPLETE;
+}
+
 /**
  * Service to distribute the verification result from the http response to the tree service.
  * @see TreeService
@@ -34,17 +55,21 @@ export class VerificationService {
   }
 
   public verifyInfo(group: ConsoleLogGroup, msg: string) {
-    switch (msg) {
+    const { timestamp, message } = parseVerificationLogLine(msg);
+    const withTimestamp = (text: string) =>
+      timestamp ? `${timestamp} ${text}` : text;
+
+    switch (message) {
       case "verification started":
-        this.consoleService.addLineToGroup(group, new ConsoleInfoLine("Verification started."));
+        this.consoleService.addLineToGroup(group, new ConsoleInfoLine(withTimestamp("Verification started.")));
         this.consoleService.beginLoading("verifying");
         break;
       case "verification initialized":
-        this.consoleService.addLineToGroup(group, new ConsoleInfoLine("Verification initialized."));
+        this.consoleService.addLineToGroup(group, new ConsoleInfoLine(withTimestamp("Verification initialized.")));
         break;
-      case "verification complete":
+      case VERIFICATION_COMPLETE:
       default:
-        this.consoleService.addLineToGroup(group, new ConsoleInfoLine(msg));
+        this.consoleService.addLineToGroup(group, new ConsoleInfoLine(withTimestamp(message)));
         break;
     }
   }
