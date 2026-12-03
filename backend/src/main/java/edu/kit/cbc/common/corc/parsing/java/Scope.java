@@ -33,9 +33,6 @@ public class Scope {
     }
 
     public boolean containsVariableWithName(String variable) {
-        System.out.println(System.lineSeparator());
-        this.variables.forEach(it -> System.out.println(it.getType() + "|" + it.getName() + "|" + it.getKind()));
-        System.out.println(System.lineSeparator());
         return this.variables.stream().anyMatch(it ->
             it.getName().equals(variable)
         );
