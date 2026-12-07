@@ -25,7 +25,7 @@ WebCorC consists of an Angular frontend and a Micronaut backend, which verifies 
 3. Open `http://localhost:4200`.
 
 !!! note
-    The AI features need your OpenAI API key in `docker-compose.env`.
+    The AI features need your LLM API key in `docker-compose.env`.
 
 ### 🔧 Option 2: Manual Setup
 

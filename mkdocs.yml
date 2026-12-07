@@ -32,6 +32,8 @@ theme:
 
 markdown_extensions:
   - admonition
+  - pymdownx.highlight
+  - pymdownx.superfences
   - pymdownx.tabbed:
       alternate_style: true
   - pymdownx.emoji
@@ -43,7 +45,6 @@ nav:
     - About:                                          
       - People: home/members.md                       #done
       - Contact: home/contact.md                      #done
-      - References: home/references.md                # todo for some books like kw12, key etc
   - Approach:
     - CbC:
       - Theory: theory/cbc/theory.md                  #done
@@ -51,21 +52,8 @@ nav:
 #    - XbC:
 #      - Theory: theory/xbc/xbctheory.md
   - WebCorC:
-    - Overview:  webcorc/webcorc-overview.md          # todo
-    - Getting Started: webcorc/gettingstarted.md      # todo
+    - Getting Started: webcorc/gettingstarted.md      # done
+    - Getting Started for Devs: webcorc/gettingstarted_dev.md      # done
+    - Releases: webcorc/releases.md                          # todo
 #    - Features:
-#      - AI Chat: webcorc/ai-chat.md
-  - CorC (Eclipse):
-    - Overview: corc/corc-overview.md                 # todo need clean up and splitting into subpages
-    - Getting Started: corc/gettingstarted.md         # todo
-    - Case Studies: corc/casestudies.md               # todo
-#    - Features:
-#      - Code Generation: corc/code-conversion.md
-#      - Counterexample Generation: corc/counterexamples.md
-#      - Editors: corc/editors.md
-#      - Mutation Generation: corc/mutation.md
-#      - Proof Statistics: corc/proof-stats.md
-#      - Project Types: corc/project-types.md
-#      - Related Work: corc/related-work.md
-#      - Testing: corc/testing.md
-#      - Verification: corc/verification.md
+#      - AI Chat: webcorc/features/ai-chat.md

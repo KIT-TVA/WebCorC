@@ -1,4 +1,4 @@
-# 🚀 WebCorC - Getting Started
+# 🚀 Getting Started
 
 WebCorC is the web-based CbC IDE. You can use the public instance right away or [run it yourself](./gettingstarted_dev.md).
 
