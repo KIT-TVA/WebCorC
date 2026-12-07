@@ -20,6 +20,7 @@ public class CbCFormula {
     private List<JavaVariable> javaVariables;
     private List<Condition> globalConditions;
     private List<Renaming> renamings;
+    private List<Predicate> predicates;
 
     /*
      * WARNING: Jackson will interpret this value as "proven" because the

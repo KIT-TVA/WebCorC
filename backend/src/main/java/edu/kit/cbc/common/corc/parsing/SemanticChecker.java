@@ -39,6 +39,12 @@ public class SemanticChecker {
         JavaFileChecker fileChecker = new JavaFileChecker(projectId, filesController);
         scope.merge(fileChecker.checkFiles());
 
+        System.out.println();
+        formula.getPredicates().forEach(it ->
+            System.out.println(it.getDefinition() + "|" + it.getName() + "|" + it.getSignature())
+        );
+        System.out.println();
+
         if (formula.getGlobalConditions() != null) {
             for (Condition condition : formula.getGlobalConditions()) {
                 checkCondition(condition, scope);
