@@ -75,7 +75,7 @@ export class NetworkJobService {
           console.log(error);
           this.consoleService.addErrorResponse(
             error,
-            `Verification failed: ${error.error._embedded.errors[0].message}`,
+            `Verification failed: ${(error.error._embedded?.errors[0].message) ?? 'unknown error'}`,
           );
           this.verificationService.abort(urn);
           return of();
