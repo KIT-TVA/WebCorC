@@ -991,7 +991,7 @@
 
 <h1 id="practical-example-transaction">🏦 Practical Example: Transaction</h1>
 <p>This page shows how to build a small program with Correctness-by-Construction (CbC) in WebCorC. The example is a <strong>transaction</strong> on a bank account. Each step first explains the idea behind it and then shows how to do it in WebCorC.</p>
-<p>The example uses four of the five basic <a href="../theory/#refinement-rules">refinement rules</a>: <strong>sequence (composition)</strong>, <strong>assignment</strong>, <strong>selection</strong>, and <strong>skip</strong>. It does not need the repetition rule.</p>
+<p>The example uses four of the five basic <a href="../theory/#refinement-rules">refinement rules</a>: <strong>sequence</strong>, <strong>assignment</strong>, <strong>selection</strong>, and <strong>skip</strong>. It does not need the repetition rule.</p>
 <div class="admonition tip">
 <p class="admonition-title">Follow along</p>
 <p>Open <a href="https://corc.informatik.kit.edu/">corc.informatik.kit.edu</a> in Chrome, Edge, or Firefox and build the program while you read. If you get stuck, the finished program can be opened from the landing page via <strong>Load Example → Transaction</strong>.</p>
@@ -999,7 +999,7 @@
 <hr />
 <h2 id="1-from-requirements-to-specification">📝 1. From Requirements to Specification</h2>
 <p><strong>Informal requirement.</strong> A transaction adds an amount <code>x</code> to the account <code>balance</code>. The amount can be positive (deposit) or negative (withdrawal). A transaction must not take the balance below the overdraft <code>limit</code>. If it would, the transaction is rejected and the balance stays the same. Otherwise, the balance is updated.</p>
-<p><strong>Formal specification.</strong> CbC starts from a Hoare triple <code>{P} S {Q}</code>. Here, <code>S</code> is the abstract program we want to implement:</p>
+<p><strong>Formal specification.</strong> CbC starts from a <a href="../theory/#specifications-and-hoare-triples">Hoare triple</a> <code>{P} S {Q}</code>. Here, <code>S</code> is the abstract program we want to implement:</p>
 <ul>
 <li><strong>Precondition P:</strong> We assume nothing about the starting state, so <code>P := true</code>.</li>
 <li><strong>Postcondition Q:</strong> Q has to cover both cases: the transaction is accepted or it is rejected.</li>
@@ -1084,7 +1084,7 @@ post (Q): (\old(balance) + x &gt;= limit  -&gt;  balance = \old(balance) + x) &a
 <hr />
 <h2 id="2-sequence-splitting-the-problem">🔗 2. Sequence: Splitting the Problem</h2>
 <p><strong>Idea.</strong> The postcondition has two cases, so the program will end with an <code>if</code>. To keep the guard and the branches simple, we first store the balance after the transaction in a temporary variable <code>newBalance</code>. That gives two steps: <em>compute <code>newBalance</code></em>, then <em>decide</em>.</p>
-<p><strong>Sequence (composition) rule:</strong></p>
+<p><strong>Sequence rule:</strong></p>
 <blockquote>
 <p><code>{P} S {Q}</code> can be refined to <code>{P} S1; S2 {Q}</code> iff there is an intermediate condition <code>M</code> such that <code>{P} S1 {M}</code> and <code>{M} S2 {Q}</code>.</p>
 </blockquote>
