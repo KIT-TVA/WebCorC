@@ -1,0 +1,41 @@
+name: Deploy wiki
+
+on:
+  push:
+    branches:
+      - wiki
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Never run two deployments at the same time; a newer push replaces a queued one.
+concurrency:
+  group: deploy-wiki
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Build and deploy to gh-pages
+        # --strict fails the run on broken links or missing pages instead of deploying them.
+        # --force is safe: gh-pages only holds generated output and CI is the only deployer.
+        run: mkdocs gh-deploy --strict --force
