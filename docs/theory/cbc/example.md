@@ -2,7 +2,7 @@
 
 This page shows how to build a small program with Correctness-by-Construction (CbC) in WebCorC. The example is a **transaction** on a bank account. Each step first explains the idea behind it and then shows how to do it in WebCorC.
 
-The example uses four of the five basic [refinement rules](theory.md#refinement-rules): **sequence (composition)**, **assignment**, **selection**, and **skip**. It does not need the repetition rule.
+The example uses four of the five basic [refinement rules](theory.md#refinement-rules): **sequence**, **assignment**, **selection**, and **skip**. It does not need the repetition rule.
 
 !!! tip "Follow along"
     Open [corc.informatik.kit.edu](https://corc.informatik.kit.edu/) in Chrome, Edge, or Firefox and build the program while you read. If you get stuck, the finished program can be opened from the landing page via **Load Example → Transaction**.
@@ -13,7 +13,7 @@ The example uses four of the five basic [refinement rules](theory.md#refinement-
 
 **Informal requirement.** A transaction adds an amount `x` to the account `balance`. The amount can be positive (deposit) or negative (withdrawal). A transaction must not take the balance below the overdraft `limit`. If it would, the transaction is rejected and the balance stays the same. Otherwise, the balance is updated.
 
-**Formal specification.** CbC starts from a Hoare triple `{P} S {Q}`. Here, `S` is the abstract program we want to implement:
+**Formal specification.** CbC starts from a [Hoare triple](theory.md#specifications-and-hoare-triples) `{P} S {Q}`. Here, `S` is the abstract program we want to implement:
 
 - **Precondition P:** We assume nothing about the starting state, so `P := true`.
 - **Postcondition Q:** Q has to cover both cases: the transaction is accepted or it is rejected.
@@ -78,7 +78,7 @@ post (Q): (\old(balance) + x >= limit  ->  balance = \old(balance) + x) &
 
 **Idea.** The postcondition has two cases, so the program will end with an `if`. To keep the guard and the branches simple, we first store the balance after the transaction in a temporary variable `newBalance`. That gives two steps: *compute `newBalance`*, then *decide*.
 
-**Sequence (composition) rule:**
+**Sequence rule:**
 
 > `{P} S {Q}` can be refined to `{P} S1; S2 {Q}` iff there is an intermediate condition `M` such that `{P} S1 {M}` and `{M} S2 {Q}`.
 
