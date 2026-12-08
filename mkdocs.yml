@@ -54,6 +54,7 @@ nav:
   - WebCorC:
     - Getting Started: webcorc/gettingstarted.md      # done
     - Getting Started for Devs: webcorc/gettingstarted_dev.md      # done
-    - Releases: webcorc/releases.md                          # todo
     - Features:
+      - Verification: webcorc/features/verification.md
       - AI Chat: webcorc/features/ai-chat.md
+    - Releases: webcorc/releases.md                          # todo
