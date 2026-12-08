@@ -75,4 +75,4 @@ Claude is the default because it gave the best results for synthesis in our eval
 
 ## 📚 Further Reading
 
-M. Kodetzki, H. Grimm, F. Demmler, I. Schaefer: *LLM-based Program Synthesis in Correctness-by-Construction Engineering*. ISoLA 2026. [doi:10.1007/978-3-032-40121-2_14](https://doi.org/10.1007/978-3-032-40121-2_14)
+- M. Kodetzki, H. Grimm, F. Demmler, and I. Schaefer. [**LLM-Based Program Synthesis in Correctness-by-Construction Engineering**](https://doi.org/10.1007/978-3-032-40121-2_14). ISoLA 2026.
