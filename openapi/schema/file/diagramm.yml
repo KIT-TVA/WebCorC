@@ -1,7 +1,0 @@
-description: Diagramm file 
-allOf:
-  - $ref: './inode.yml'
-  - type: object
-    properties:
-      content:
-        $ref: '../cbc/formula.yml'
