@@ -34,9 +34,6 @@ export class ImportFileDialogComponent {
   private _fileName: string;
   private _fileType: ApiFileType;
 
-  /** Inserted by Angular inject() migration for backwards compatibility */
-  constructor(...args: unknown[]);
-
   public constructor() {
     this._fileContent = "";
     this._fileName = "";
@@ -46,7 +43,7 @@ export class ImportFileDialogComponent {
   private _accepted: boolean = false;
 
   private async handleWebCorcFile(file: File, nameSplitted: string[]) {
-    this._fileType = nameSplitted[1] as ApiFileType;
+    this._fileType = nameSplitted[nameSplitted.length - 2] as ApiFileType;
     try {
       const content = await file.text();
       if (this._fileType == "diagram") {
@@ -111,9 +108,10 @@ export class ImportFileDialogComponent {
       this.config.data.parentURN = "";
     }
     this._projectService.syncLocalFileContent(
-      this.config.data.parentURN + this.fileName + "." + this._fileType,
+      this.config.data.parentURN + '/' + this.fileName + "." + this._fileType,
       this._fileContent,
     );
+    this.ref.close()
   }
 
   public get accepted(): boolean {
