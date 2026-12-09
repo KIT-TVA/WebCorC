@@ -1,78 +1,136 @@
 package edu.kit.cbc.common.corc.parsing.java;
 
 import edu.kit.cbc.common.corc.cbcmodel.JavaVariable;
-import java.util.ArrayList;
+import edu.kit.cbc.common.corc.cbcmodel.Predicate;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
- * This class holds all variables and Class Methods that can get called on a certain parsing.
+ * Immutable collection of all symbols (variables, classes with their methods,
+ * and JML predicates) that can be referenced at a certain point during parsing.
+ * Every modification returns a new Scope; instances are safely shareable.
  */
-public class Scope {
+public final class Scope {
     private final Set<JavaVariable> variables;
-    private List<JavaClass> classes;
+    private final Set<JavaClass> classes;
+    private final Set<Predicate> predicates;
 
-    public Scope() {
-        this.variables = new HashSet<>();
-        this.classes = new ArrayList<>();
+    private Scope(Set<JavaVariable> variables, Set<JavaClass> classes, Set<Predicate> predicates) {
+        this.variables  = Set.copyOf(variables);
+        this.classes    = Set.copyOf(classes);
+        this.predicates = Set.copyOf(predicates);
     }
 
-    /**
-     * Copy Constructor.
-     * @param scope other Scope to copy
-     */
-    public Scope(Scope scope) {
-        this.variables = new HashSet<>(scope.variables);
-        this.classes = new ArrayList<>(scope.classes);
+    public static Scope empty() {
+        return new Scope(Set.of(), Set.of(), Set.of());
     }
 
-    public void addVariable(JavaVariable variable) {
-        this.variables.add(variable);
-    }
-
-    public boolean containsVariableWithName(String variable) {
-        return this.variables.stream().anyMatch(it ->
-            it.getName().equals(variable)
+    public Scope withVariable(JavaVariable variable) {
+        Set<JavaVariable> variables = new HashSet<>(this.variables);
+        variables.add(variable);
+        return new Scope(
+            variables,
+            this.classes,
+            this.predicates
         );
     }
 
-    public void addClass(JavaClass javaClass) {
-        this.classes.add(javaClass);
+    public Scope withVariables(List<JavaVariable> newVariables) {
+        Set<JavaVariable> variables = new HashSet<>(this.variables);
+        variables.addAll(newVariables);
+
+        return new Scope(
+            variables,
+            this.classes,
+            this.predicates
+        );
+    }
+
+    public Scope withClasses(List<JavaClass> javaClasses) {
+        Set<JavaClass> classes = new HashSet<>(this.classes);
+        classes.addAll(javaClasses);
+
+        return new Scope(
+            this.variables,
+            classes,
+            this.predicates
+        );
+    }
+
+    public Scope withPredicates(List<Predicate> newPredicates) {
+        Set<Predicate> predicates = new HashSet<>(this.predicates);
+        predicates.addAll(newPredicates);
+
+        return new Scope(
+            this.variables,
+            this.classes,
+            predicates
+        );
+    }
+
+    public Scope withoutPredicates() {
+        return new Scope(
+            this.variables,
+            this.classes,
+            Set.of()
+        );
+    }
+
+    public Scope mergedWith(Scope other) {
+        return new Scope(
+            union(this.variables, other.variables),
+            union(this.classes, other.classes),
+            union(this.predicates, other.predicates)
+        );
+    }
+
+    public Scope withRetainedClasses(String... classNames) {
+        List<String> classNameList = Arrays.asList(classNames);
+        return new Scope(
+            this.variables,
+            this.classes.stream().filter(it ->
+                classNameList.contains(it.name())
+            ).collect(Collectors.toSet()),
+            this.predicates
+        );
+    }
+
+    public boolean containsVariableWithName(String name) {
+        return variables.stream().anyMatch(variable ->
+            variable.getName().equals(name)
+        );
     }
 
     public boolean containsClass(String className) {
-        return this.classes.stream().anyMatch(it ->
-            it.name().equals(className)
+        return classes.stream().anyMatch(currentClass ->
+            currentClass.name().equals(className)
         );
-    }
-
-    /**
-     * All classes that are not equal to the specified classNames get removed.
-     * @param classNames The names of classes that should stay
-     */
-    public void filterClasses(String... classNames) {
-        List<String> classNamesList = Arrays.asList(classNames);
-        this.classes = this.classes.stream().filter(it ->
-            classNamesList.contains(it.name())
-        ).toList();
     }
 
     public boolean containsMethod(String methodName) {
-        return this.classes.stream().map(JavaClass::methods).anyMatch(it ->
-            it.stream().anyMatch(currentMethod ->
-                currentMethod.name().equals(methodName)
-            )
+        return classes.stream().flatMap(currentClass ->
+                currentClass.methods().stream()
+            ).anyMatch(method ->
+            method.name().equals(methodName)
         );
     }
 
-    public void merge(Scope otherScope) {
-        this.variables.addAll(otherScope.variables);
-        otherScope.classes.forEach(this::addClass);
+    public boolean containsPredicate(String name) {
+        return predicates.stream().anyMatch(predicate ->
+            name.equals(predicate.getName())
+        );
     }
 
-    public void addAllVariables(List<JavaVariable> variables) {
-        variables.forEach(this::addVariable);
+    public boolean containsMethodOrPredicate(String name) {
+        return containsMethod(name) || containsPredicate(name);
+    }
+
+    private static <T> Set<T> union(Set<T> a, Set<T> b) {
+        var copy = new HashSet<T>(a);
+        copy.addAll(b);
+        return copy;
     }
 }
