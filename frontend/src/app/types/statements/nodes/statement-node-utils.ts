@@ -26,15 +26,9 @@ import { SkipStatement } from "../strong-weak-statement";
 import { Condition, ICondition } from "../../condition/condition";
 import { RootStatementNode } from "./root-statement-node";
 import { RootStatement } from "../root-statement";
+import { nextStatementNumber } from "../statement-names";
 import { IPosition } from "../../position";
 import { BehaviorSubject } from "rxjs";
-
-class idGenerator {
-  private static idCounter = 0;
-  public static get newId() {
-    return String(idGenerator.idCounter++);
-  }
-}
 
 export function statementNodeUtils(
   statement: IAbstractStatement,
@@ -96,7 +90,7 @@ export function createEmptyStatementNode(
     case "STATEMENT":
       return new SimpleStatementNode(
         new Statement(
-          idGenerator.newId,
+          nextStatementNumber(parent),
           new Condition(""),
           new Condition(""),
           "",
@@ -107,7 +101,7 @@ export function createEmptyStatementNode(
     case "SKIP":
       return new SkipStatementNode(
         new SkipStatement(
-          idGenerator.newId,
+          nextStatementNumber(parent),
           new Condition(""),
           new Condition(""),
           position,
@@ -117,7 +111,7 @@ export function createEmptyStatementNode(
     case "SELECTION":
       return new SelectionStatementNode(
         new SelectionStatement(
-          idGenerator.newId,
+          nextStatementNumber(parent),
           new Condition(""),
           new Condition(""),
           [],
@@ -130,7 +124,7 @@ export function createEmptyStatementNode(
     case "COMPOSITION":
       return new CompositionStatementNode(
         new CompositionStatement(
-          idGenerator.newId,
+          nextStatementNumber(parent),
           new Condition(""),
           new Condition(""),
           new Condition(""),
@@ -143,7 +137,7 @@ export function createEmptyStatementNode(
     case "REPETITION":
       return new RepetitionStatementNode(
         new RepetitionStatement(
-          idGenerator.newId,
+          nextStatementNumber(parent),
           new Condition(""),
           new Condition(""),
           undefined,
@@ -160,7 +154,7 @@ export function createEmptyStatementNode(
     case "RETURN":
       return new AbstractStatementNode(
         new AbstractStatement(
-          idGenerator.newId,
+          nextStatementNumber(parent),
           "RETURN",
           new Condition(""),
           new Condition(""),

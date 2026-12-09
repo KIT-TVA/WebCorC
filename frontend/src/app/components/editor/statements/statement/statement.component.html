@@ -18,12 +18,62 @@
                 <i [class]="icon"> </i>
             </ng-template>
             <ng-template #center>
-                <p>
-                    {{ refinement.getTitle() }}
-                    <span class="text-surface-400">{{
-                            _node.statement.name
-                        }}</span>
-                </p>
+                @if (isEditingName()) {
+                    <div class="flex flex-col">
+                        <div class="flex items-center gap-1">
+                            <span>{{ refinement.getTitle() }}</span>
+                            <input
+                                    #nameInput
+                                    pInputText
+                                    class="w-28 py-0"
+                                    [class.border-red-500]="!!nameError()"
+                                    spellcheck="false"
+                                    aria-label="Statement name"
+                                    [attr.maxlength]="nameMaxLength"
+                                    [value]="nameDraft()"
+                                    (input)="onNameInput(nameInput.value)"
+                                    (keydown.enter)="commitNameEdit()"
+                                    (keydown.escape)="cancelNameEdit()"
+                            />
+                            <p-button
+                                    text
+                                    size="small"
+                                    icon="pi pi-check"
+                                    title="Save name"
+                                    [disabled]="!!nameError()"
+                                    (click)="commitNameEdit()"
+                            ></p-button>
+                            <p-button
+                                    text
+                                    size="small"
+                                    severity="secondary"
+                                    icon="pi pi-times"
+                                    title="Cancel"
+                                    (click)="cancelNameEdit()"
+                            ></p-button>
+                        </div>
+                        @if (nameError()) {
+                            <small class="text-red-500">{{ nameError() }}</small>
+                        }
+                    </div>
+                } @else {
+                    <p class="flex items-center gap-1">
+                        {{ refinement.getTitle() }}
+                        <span class="text-surface-400">{{
+                                _node.statement.name
+                            }}</span>
+                        @if (isNameEditable) {
+                            <p-button
+                                    text
+                                    size="small"
+                                    severity="secondary"
+                                    icon="pi pi-pencil"
+                                    title="Rename statement"
+                                    (click)="startNameEdit()"
+                            ></p-button>
+                        }
+                    </p>
+                }
             </ng-template>
             <ng-template #end>
                 <button

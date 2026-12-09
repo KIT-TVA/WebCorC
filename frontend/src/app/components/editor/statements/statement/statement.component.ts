@@ -38,6 +38,12 @@ import { ProjectService } from "../../../../services/project/project.service";
 import { AsyncPipe } from "@angular/common";
 import { AiChatService } from "../../../../services/ai-chat/ai-chat.service";
 import { SimpleStatementNode } from "../../../../types/statements/nodes/simple-statement-node";
+import { RootStatement } from "../../../../types/statements/root-statement";
+import {
+  STATEMENT_NAME_MAX_LENGTH,
+  validateStatementName,
+} from "../../../../types/statements/statement-names";
+import { InputText } from "@openng/optimus-ui/inputtext";
 
 export const STATEMENT_BOTTOM_SPACE_PX = 56;
 
@@ -70,6 +76,7 @@ export const STATEMENT_BOTTOM_SPACE_PX = 56;
     ButtonIcon,
     ButtonLabel,
     AsyncPipe,
+    InputText,
   ],
   templateUrl: "./statement.component.html",
   styleUrl: "./statement.component.css",
@@ -98,7 +105,13 @@ export class StatementComponent {
   @ViewChild("preconditionDiv") private preconditionDivRef!: ElementRef;
   @ViewChild("postconditionDiv") private postconditionDivRef!: ElementRef;
 
+  @ViewChild("nameInput") private nameInput?: ElementRef<HTMLInputElement>;
+
   public isVerifying = signal(false);
+  public isEditingName = signal(false);
+  public nameDraft = signal("");
+  public nameError = signal<string | null>(null);
+  protected readonly nameMaxLength = STATEMENT_NAME_MAX_LENGTH;
   protected readonly bottomSpace = STATEMENT_BOTTOM_SPACE_PX;
 
   /** Inserted by Angular inject() migration for backwards compatibility */
@@ -130,6 +143,44 @@ export class StatementComponent {
       editorRef.nativeElement.style.width = "";
       drawer.toggle();
     }
+  }
+
+  /** The root is always named ROOT and cannot be renamed. */
+  public get isNameEditable(): boolean {
+    return this._node.statement.type !== RootStatement.TYPE;
+  }
+
+  public startNameEdit(): void {
+    if (!this.isNameEditable) {
+      return;
+    }
+    this.nameDraft.set(this._node.statement.name);
+    this.nameError.set(null);
+    this.isEditingName.set(true);
+    // Focus the input once it has been rendered.
+    setTimeout(() => this.nameInput?.nativeElement.select());
+  }
+
+  public onNameInput(value: string): void {
+    this.nameDraft.set(value);
+    this.nameError.set(validateStatementName(value.trim(), this._node));
+  }
+
+  public commitNameEdit(): void {
+    const name = this.nameDraft().trim();
+    const error = validateStatementName(name, this._node);
+    if (error) {
+      this.nameError.set(error);
+      return;
+    }
+    this._node.statement.name = name;
+    this.isEditingName.set(false);
+    this.nameError.set(null);
+  }
+
+  public cancelNameEdit(): void {
+    this.isEditingName.set(false);
+    this.nameError.set(null);
   }
 
   public getStatementSeverity(
