@@ -37,7 +37,7 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
         new LocalCBCFormula(
           "SimpleAddition",
           new RootStatement(
-            "Root",
+            RootStatement.NAME,
             new Condition("i > 7"),
             new Condition("i > 8"),
             new Statement(
@@ -63,7 +63,7 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
         new LocalCBCFormula(
           "LinearSearch",
           new RootStatement(
-            "Root",
+            RootStatement.NAME,
             new Condition("appears(A, x, 0, A.length)"),
             new Condition("A[i] == x"),
             new CompositionStatement(
@@ -137,7 +137,7 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
         new LocalCBCFormula(
           "MaxElement",
           new RootStatement(
-            "Root",
+            RootStatement.NAME,
             new Condition("A.length > 0"),
             new Condition("maxe(A, 0, A.length, i)"),
             new CompositionStatement(
@@ -260,7 +260,7 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
         new LocalCBCFormula(
           "Transaction",
           new RootStatement(
-            "Root",
+            RootStatement.NAME,
             new Condition("true"),
             new Condition(
               "(\\old(balance) + x >= limit ==> balance == \\old(balance) + x) && " +
@@ -343,7 +343,7 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
         new LocalCBCFormula(
           "bubblesort",
           new RootStatement(
-            "Root",
+            RootStatement.NAME,
             new Condition("true"),
             new Condition("containsOldElements(A, \\old(A)) && sort(A)"),
             new CompositionStatement(

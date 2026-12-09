@@ -85,7 +85,7 @@ export function createEmptyStatementNode(
     case "ROOT":
       return new RootStatementNode(
         new RootStatement(
-          idGenerator.newId,
+          RootStatement.NAME,
           new Condition(""),
           new Condition(""),
           undefined,

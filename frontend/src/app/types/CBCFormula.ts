@@ -38,7 +38,7 @@ export class LocalCBCFormula implements ILocalCBCFormula {
   constructor(
     public name: string = "",
     public statement: IRootStatement | undefined = new RootStatement(
-      "",
+      RootStatement.NAME,
       new Condition(""),
       new Condition(""),
       undefined,
@@ -59,7 +59,7 @@ export class CBCFormula implements ICBCFormula {
   constructor(
     public name: string = "",
     public statement: IAbstractStatement | undefined = new RootStatement(
-      "",
+      RootStatement.NAME,
       new Condition(""),
       new Condition(""),
       undefined,

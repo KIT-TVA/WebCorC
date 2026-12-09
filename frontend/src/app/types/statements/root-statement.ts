@@ -12,6 +12,8 @@ export interface IRootStatement extends IAbstractStatement {
  */
 export class RootStatement extends AbstractStatement implements IRootStatement {
   public static readonly TYPE = "ROOT";
+  /** Fixed name every root statement carries. */
+  public static readonly NAME = "ROOT";
 
   constructor(
     name: string,
