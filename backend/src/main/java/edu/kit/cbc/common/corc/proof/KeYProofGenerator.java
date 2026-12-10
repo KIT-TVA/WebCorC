@@ -95,6 +95,7 @@ public final class KeYProofGenerator {
         proofBuilder.additionalAssignments(new ArrayList<>());
 
         proofBuilder.statementName(statement.getName());
+        proofBuilder.folderName(statement.proofFolderName());
 
         List<Condition> renamedGlobalConditions = globalConditions.stream()
             .map(cond -> cond.rename(renamings)).toList();

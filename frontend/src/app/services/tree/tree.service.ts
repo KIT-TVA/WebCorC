@@ -260,7 +260,7 @@ export class TreeService {
             )
             : statementNodeUtils(
                 new RootStatement(
-                    "",
+                    RootStatement.NAME,
                     new Condition(""),
                     new Condition(""),
                     undefined,
@@ -458,7 +458,7 @@ export class TreeService {
             rootStatement = node.statement as IRootStatement;
         } else {
             rootStatement = new RootStatement(
-                node.statement.name || "temp",
+                RootStatement.NAME,
                 node.statement.preCondition,
                 node.statement.postCondition,
                 node.statement,

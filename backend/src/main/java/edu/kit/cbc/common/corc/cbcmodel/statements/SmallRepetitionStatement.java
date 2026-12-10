@@ -13,6 +13,11 @@ import lombok.Setter;
 @Setter
 public class SmallRepetitionStatement extends AbstractStatement {
 
+    @Override
+    public String typeAbbreviation() {
+        return "Rep";
+    }
+
     private AbstractStatement loopStatement;
     private Condition variant;
     private Condition invariant;

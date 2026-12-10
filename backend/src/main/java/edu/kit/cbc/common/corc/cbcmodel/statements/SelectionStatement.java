@@ -15,6 +15,12 @@ import lombok.Setter;
 @Getter
 @Setter
 public class SelectionStatement extends AbstractStatement {
+
+    @Override
+    public String typeAbbreviation() {
+        return "Sel";
+    }
+
     private List<Condition> guards;
     private List<AbstractStatement> commands;
     private boolean isPreProven;

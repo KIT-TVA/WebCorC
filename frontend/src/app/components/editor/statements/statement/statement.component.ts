@@ -3,6 +3,7 @@ import {
   ElementRef,
   EventEmitter,
   Input,
+  OnDestroy,
   Output,
   signal,
   ViewChild,
@@ -38,6 +39,12 @@ import { ProjectService } from "../../../../services/project/project.service";
 import { AsyncPipe } from "@angular/common";
 import { AiChatService } from "../../../../services/ai-chat/ai-chat.service";
 import { SimpleStatementNode } from "../../../../types/statements/nodes/simple-statement-node";
+import { RootStatement } from "../../../../types/statements/root-statement";
+import {
+  STATEMENT_NAME_MAX_LENGTH,
+  validateStatementName,
+} from "../../../../types/statements/statement-names";
+import { InputText } from "@openng/optimus-ui/inputtext";
 
 export const STATEMENT_BOTTOM_SPACE_PX = 56;
 
@@ -70,12 +77,13 @@ export const STATEMENT_BOTTOM_SPACE_PX = 56;
     ButtonIcon,
     ButtonLabel,
     AsyncPipe,
+    InputText,
   ],
   templateUrl: "./statement.component.html",
   styleUrl: "./statement.component.css",
   standalone: true,
 })
-export class StatementComponent {
+export class StatementComponent implements OnDestroy {
   private treeService = inject(TreeService);
   private aiChatService = inject(AiChatService);
   globalSettingsService = inject(GlobalSettingsService);
@@ -98,7 +106,17 @@ export class StatementComponent {
   @ViewChild("preconditionDiv") private preconditionDivRef!: ElementRef;
   @ViewChild("postconditionDiv") private postconditionDivRef!: ElementRef;
 
+  @ViewChild("nameInput") private nameInput?: ElementRef<HTMLInputElement>;
+  @ViewChild("nameEditor") private nameEditor?: ElementRef<HTMLElement>;
+
+  /** The statement whose name editor is currently open, if any. */
+  private static activeNameEditor: StatementComponent | undefined;
+
   public isVerifying = signal(false);
+  public isEditingName = signal(false);
+  public nameDraft = signal("");
+  public nameError = signal<string | null>(null);
+  protected readonly nameMaxLength = STATEMENT_NAME_MAX_LENGTH;
   protected readonly bottomSpace = STATEMENT_BOTTOM_SPACE_PX;
 
   /** Inserted by Angular inject() migration for backwards compatibility */
@@ -129,6 +147,91 @@ export class StatementComponent {
     } else {
       editorRef.nativeElement.style.width = "";
       drawer.toggle();
+    }
+  }
+
+  /** The root is always named ROOT and cannot be renamed. */
+  public get isNameEditable(): boolean {
+    return this._node.statement.type !== RootStatement.TYPE;
+  }
+
+  public startNameEdit(): void {
+    if (!this.isNameEditable) {
+      return;
+    }
+    // Only one name editor may be open at a time.
+    if (
+      StatementComponent.activeNameEditor &&
+      StatementComponent.activeNameEditor !== this
+    ) {
+      StatementComponent.activeNameEditor.finishNameEditOnOutsideClick();
+    }
+    StatementComponent.activeNameEditor = this;
+    this.nameDraft.set(this._node.statement.name);
+    this.nameError.set(null);
+    this.isEditingName.set(true);
+    // Capture phase, so canvas handlers that stop propagation can't swallow the event.
+    document.addEventListener("pointerdown", this.onDocumentPointerDown, true);
+    // Focus the input once it has been rendered.
+    setTimeout(() => this.nameInput?.nativeElement.select());
+  }
+
+  public onNameInput(value: string): void {
+    this.nameDraft.set(value);
+    this.nameError.set(validateStatementName(value.trim(), this._node));
+  }
+
+  public commitNameEdit(): void {
+    if (!this.isEditingName()) {
+      return;
+    }
+    const name = this.nameDraft().trim();
+    const error = validateStatementName(name, this._node);
+    if (error) {
+      this.nameError.set(error);
+      return;
+    }
+    this._node.statement.name = name;
+    this.endNameEdit();
+  }
+
+  public cancelNameEdit(): void {
+    this.endNameEdit();
+  }
+
+  public ngOnDestroy(): void {
+    this.endNameEdit();
+  }
+
+  /**
+   * Clicking anywhere outside the name editor closes it: a valid name is saved,
+   * an invalid one is discarded.
+   */
+  private readonly onDocumentPointerDown = (event: PointerEvent): void => {
+    const editor = this.nameEditor?.nativeElement;
+    if (editor && event.target instanceof Node && editor.contains(event.target)) {
+      return;
+    }
+    this.finishNameEditOnOutsideClick();
+  };
+
+  private finishNameEditOnOutsideClick(): void {
+    if (!this.isEditingName()) {
+      return;
+    }
+    const name = this.nameDraft().trim();
+    if (validateStatementName(name, this._node) === null) {
+      this._node.statement.name = name;
+    }
+    this.endNameEdit();
+  }
+
+  private endNameEdit(): void {
+    this.isEditingName.set(false);
+    this.nameError.set(null);
+    document.removeEventListener("pointerdown", this.onDocumentPointerDown, true);
+    if (StatementComponent.activeNameEditor === this) {
+      StatementComponent.activeNameEditor = undefined;
     }
   }
 

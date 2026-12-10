@@ -64,10 +64,16 @@ jobs:
           username: ${{ secrets.MAIN_USER }}
           key: ${{ secrets.MAIN_PRIVATE_KEY }}
           script: |
-            cd /opt/WebCorC
-            
+            # Stop at the first failing command, so a failed deployment marks the job as failed
+            # instead of reporting success while the old containers keep running.
+            set -euo pipefail
+
+            # Lowercase: the deployment lives in /opt/webcorc on the server (paths are case-sensitive)
+            cd /opt/webcorc
+
             # Pull latest changes to get the updated docker-compose.yml
-            git pull
+            # The checkout in /opt/webcorc belongs to root, the SSH user may not write to it
+            sudo git pull
 
             REPO_OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
             echo "${{ secrets.GITHUB_TOKEN }}" | sudo docker login ghcr.io -u ${{ github.actor }} --password-stdin
