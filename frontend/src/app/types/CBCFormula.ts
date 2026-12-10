@@ -7,6 +7,7 @@ import {
 import { IJavaVariable } from "./JavaVariable";
 import { IRenaming } from "./Renaming";
 import { IRootStatement, RootStatement } from "./statements/root-statement";
+import {ProjectPredicate} from "./ProjectPredicate";
 
 /**
  * The representation of the data in the graphical editor in a json object.
@@ -19,6 +20,7 @@ export interface ICBCFormula {
   postCondition: ICondition;
   javaVariables: IJavaVariable[];
   globalConditions: ICondition[];
+  predicates?: ProjectPredicate[];
   renamings: IRenaming[] | null;
   isProven: boolean;
 }
@@ -71,5 +73,6 @@ export class CBCFormula implements ICBCFormula {
     public renamings: IRenaming[] | null = null,
     public isProven: boolean = false,
     public position: IPosition = new Position(0, 0),
+    public predicates: ProjectPredicate[] = [],
   ) {}
 }

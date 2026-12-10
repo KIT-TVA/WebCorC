@@ -3,6 +3,9 @@ package edu.kit.cbc.common.corc.parsing;
 
 import edu.kit.cbc.common.corc.cbcmodel.CbCFormula;
 import edu.kit.cbc.common.corc.cbcmodel.Condition;
+import edu.kit.cbc.common.corc.cbcmodel.JavaVariable;
+import edu.kit.cbc.common.corc.cbcmodel.JavaVariableKind;
+import edu.kit.cbc.common.corc.cbcmodel.Predicate;
 import edu.kit.cbc.common.corc.cbcmodel.statements.AbstractStatement;
 import edu.kit.cbc.common.corc.cbcmodel.statements.CompositionStatement;
 import edu.kit.cbc.common.corc.cbcmodel.statements.SelectionStatement;
@@ -25,8 +28,8 @@ import edu.kit.cbc.common.corc.parsing.program.ast.AssignTree;
 import edu.kit.cbc.common.corc.parsing.program.ast.BlockTree;
 import edu.kit.cbc.common.corc.parsing.program.ast.StatementTree;
 import edu.kit.cbc.projects.files.controller.FilesController;
+import java.util.List;
 import java.util.Optional;
-import java.util.stream.Collectors;
 
 public class SemanticChecker {
 
@@ -36,71 +39,62 @@ public class SemanticChecker {
         Scope scope = SemanticChecker.checkVariables(formula);
 
         JavaFileChecker fileChecker = new JavaFileChecker(projectId, filesController);
-        scope.merge(fileChecker.checkFiles());
+        scope = scope.mergedWith(fileChecker.checkFiles());
 
         if (formula.getGlobalConditions() != null) {
             for (Condition condition : formula.getGlobalConditions()) {
-                checkCondition(condition, scope);
+                checkCondition(condition, scope, formula.getPredicates());
             }
         }
 
-        SemanticChecker.checkStatement(formula.getStatement(), scope);
+        SemanticChecker.checkStatement(formula.getStatement(), scope, formula.getPredicates());
     }
 
     private static Scope checkVariables(CbCFormula formula) {
+        Scope scope = Scope.empty();
         if (formula == null) {
-            return new Scope();
+            return scope;
         }
 
-        Scope scope = new Scope();
         if (formula.getJavaVariables() != null) {
-            scope.addAllVariables(
-                formula.getJavaVariables().stream()
-                    .map(v -> {
-                        String name = v.getName().trim();
-                        String[] parts = name.split("\\s+");
-                        String last = parts[parts.length - 1];
-                        return last.replace("[]", "");
-                    })
-                    .collect(Collectors.toSet())
-            );
+            scope = scope.withVariables(formula.getJavaVariables());
         }
 
         return scope;
     }
 
-    private static void checkStatement(AbstractStatement statement, Scope scope)
+    private static void checkStatement(AbstractStatement statement, Scope scope, List<Predicate> predicates)
             throws SemanticException {
         if (statement == null) {
             return;
         }
 
-        checkCondition(statement.getPreCondition(), scope);
-        checkCondition(statement.getPostCondition(), scope);
+        checkCondition(statement.getPreCondition(), scope, predicates);
+        checkCondition(statement.getPostCondition(), scope, predicates);
 
         switch (statement) {
             case CompositionStatement comp -> {
-                checkCondition(comp.getIntermediateCondition(), scope);
-                checkStatement(comp.getFirstStatement(), scope);
-                checkStatement(comp.getSecondStatement(), scope);
+                checkCondition(comp.getIntermediateCondition(), scope, predicates);
+                checkStatement(comp.getFirstStatement(), scope, predicates);
+                checkStatement(comp.getSecondStatement(), scope, predicates);
             }
             case SelectionStatement sel -> {
                 if (sel.getGuards() != null) {
                     for (Condition guard : sel.getGuards()) {
-                        checkCondition(guard, scope);
+                        checkCondition(guard, scope, predicates);
                     }
                 }
                 if (sel.getCommands() != null) {
                     for (AbstractStatement cmd : sel.getCommands()) {
-                        checkStatement(cmd, scope);
+                        checkStatement(cmd, scope, predicates);
                     }
                 }
             }
             case SmallRepetitionStatement rep -> {
-                checkCondition(rep.getInvariant(), scope);
-                checkCondition(rep.getVariant(), scope);
-                checkCondition(rep.getGuard(), scope);
-                checkStatement(rep.getLoopStatement(), scope);
+                checkCondition(rep.getInvariant(), scope, predicates);
+                checkCondition(rep.getVariant(), scope, predicates);
+                checkCondition(rep.getGuard(), scope, predicates);
+                checkStatement(rep.getLoopStatement(), scope, predicates);
             }
             case Statement stmt -> checkTree(stmt.getProgramTree(), scope);
             default -> {
@@ -108,37 +102,39 @@ public class SemanticChecker {
         }
     }
 
-    private static void checkCondition(Condition condition, Scope scope) throws SemanticException {
+    private static void checkCondition(Condition condition, Scope scope, List<Predicate> predicates) throws SemanticException {
         if (condition == null) {
             return;
         }
+        scope = scope.withPredicates(predicates);
         checkTree(condition.getParsedCondition(), scope);
     }
 
     private static void checkTree(Tree node, Scope scope) throws SemanticException {
         switch (node) {
             case ForAllTree forAll -> {
-                Scope newScope = new Scope(scope);
+                Scope newScope = scope;
                 if (forAll.variable() != null) {
-                    newScope.addVariable(forAll.variable().name());
+                    newScope = scope.withVariable(
+                        new JavaVariable("", forAll.variable().name(), JavaVariableKind.LOCAL));
                 }
                 checkTree(forAll.condition(), newScope);
             }
             case ExistsTree exists -> {
-                Scope newScope = new Scope(scope);
+                Scope newScope = scope;
                 if (exists.variable() != null) {
-                    newScope.addVariable(exists.variable().name());
+                    newScope = scope.withVariable(new JavaVariable("", exists.variable().name(), JavaVariableKind.LOCAL));
                 }
                 checkTree(exists.condition(), newScope);
             }
             case IdentTree id -> {
                 String name = id.name();
-                if (!scope.containsVariable(name) && IGNORED_VARIABLES.stream().noneMatch(name::equalsIgnoreCase)) {
+                if (!scope.containsVariableWithName(name) && IGNORED_VARIABLES.stream().noneMatch(name::equalsIgnoreCase)) {
                     throw new SemanticException("Variable '" + name + "' is used but not defined.");
                 }
             }
             case LengthTree len -> {
-                if (!scope.containsVariable(len.variable())) {
+                if (!scope.containsVariableWithName(len.variable())) {
                     throw new SemanticException("Variable '" + len.variable() + "' is used but not defined.");
                 }
             }
@@ -152,21 +148,22 @@ public class SemanticChecker {
             }
             case CallTree call -> {
                 if (call.params() != null) {
-                    //TODO: Just a warning to logs. Because some methods get replaced with jml before usage
-                    if (!scope.containsMethod(call.name().name())) {
-                        System.out.printf("Method with the name '%s' could not get found%n", call.name().name());
-                    }
-                    for (Tree param : call.params()) {
-                        //TODO: compare provided argument against the method signature.
-                        checkTree(param, scope);
+                    if (scope.containsMethodOrPredicate(call.name().name(), call.params().size())) {
+                        for (Tree param : call.params()) {
+                            checkTree(param, scope);
+                        }
+                    } else {
+                        throw new SemanticException("Method with the name '%s' and '%d' arguments could not get found%n".formatted(
+                            call.name().name(),
+                            call.params().size())
+                        );
                     }
                 }
             }
             case ClassCallTree classCall -> {
                 if (classCall.name() != null) {
                     if (scope.containsClass(classCall.name().name())) {
-                        Scope newScope = new Scope(scope);
-                        newScope.filterClasses(classCall.name().name());
+                        Scope newScope = scope.withRetainedClasses(classCall.name().name());
                         checkTree(classCall.call(), newScope);
                     } else {
                         throw new SemanticException("Class '" + classCall.name().name() + "' is used but not defined.");

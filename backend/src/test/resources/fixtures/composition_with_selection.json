@@ -91,5 +91,6 @@
     ],
     "globalConditions": [],
     "renamings": [],
-    "isProven": false
+    "isProven": false,
+    "predicates": []
 }

@@ -32,7 +32,7 @@ public final class JavaFileChecker {
         // Without a project there are no Java files to check. An empty project id must not be
         // passed on to the file storage: it would list the files of all projects in the bucket.
         if (projectId.isEmpty() || projectId.get().isBlank()) {
-            return new Scope();
+            return Scope.empty();
         }
 
         List<Path> paths;
@@ -43,12 +43,12 @@ public final class JavaFileChecker {
             throw new SemanticException("could not load all java files of project");
         }
 
-        Scope scope = new Scope();
+        Scope scope = Scope.empty();
         for (Path path : paths) {
             File file = path.toFile();
             Optional<List<JavaClass>> classesAndMethods = getClassAndMethod(file);
             if (classesAndMethods.isPresent()) {
-                classesAndMethods.get().forEach(scope::addClass);
+                scope = scope.withClasses(classesAndMethods.get());
             } else {
                 throw new SemanticException(file.getName() + " is not valid");
             }
@@ -82,7 +82,8 @@ public final class JavaFileChecker {
                                     method.getNameAsString(),
                                     method.getParameters().stream().map(parameter ->
                                         new JavaVariable(
-                                            parameter.getTypeAsString() + " " + parameter.getNameAsString(),
+                                            parameter.getTypeAsString(),
+                                            parameter.getNameAsString(),
                                             JavaVariableKind.LOCAL
                                         )
                                     ).toList()
