@@ -19,7 +19,7 @@
             </ng-template>
             <ng-template #center>
                 @if (isEditingName()) {
-                    <div class="flex flex-col">
+                    <div #nameEditor class="flex flex-col">
                         <div class="flex items-center gap-1">
                             <span>{{ refinement.getTitle() }}</span>
                             <input

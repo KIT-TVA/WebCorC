@@ -3,6 +3,7 @@ import {
   ElementRef,
   EventEmitter,
   Input,
+  OnDestroy,
   Output,
   signal,
   ViewChild,
@@ -82,7 +83,7 @@ export const STATEMENT_BOTTOM_SPACE_PX = 56;
   styleUrl: "./statement.component.css",
   standalone: true,
 })
-export class StatementComponent {
+export class StatementComponent implements OnDestroy {
   private treeService = inject(TreeService);
   private aiChatService = inject(AiChatService);
   globalSettingsService = inject(GlobalSettingsService);
@@ -106,6 +107,10 @@ export class StatementComponent {
   @ViewChild("postconditionDiv") private postconditionDivRef!: ElementRef;
 
   @ViewChild("nameInput") private nameInput?: ElementRef<HTMLInputElement>;
+  @ViewChild("nameEditor") private nameEditor?: ElementRef<HTMLElement>;
+
+  /** The statement whose name editor is currently open, if any. */
+  private static activeNameEditor: StatementComponent | undefined;
 
   public isVerifying = signal(false);
   public isEditingName = signal(false);
@@ -154,9 +159,19 @@ export class StatementComponent {
     if (!this.isNameEditable) {
       return;
     }
+    // Only one name editor may be open at a time.
+    if (
+      StatementComponent.activeNameEditor &&
+      StatementComponent.activeNameEditor !== this
+    ) {
+      StatementComponent.activeNameEditor.finishNameEditOnOutsideClick();
+    }
+    StatementComponent.activeNameEditor = this;
     this.nameDraft.set(this._node.statement.name);
     this.nameError.set(null);
     this.isEditingName.set(true);
+    // Capture phase, so canvas handlers that stop propagation can't swallow the event.
+    document.addEventListener("pointerdown", this.onDocumentPointerDown, true);
     // Focus the input once it has been rendered.
     setTimeout(() => this.nameInput?.nativeElement.select());
   }
@@ -167,6 +182,9 @@ export class StatementComponent {
   }
 
   public commitNameEdit(): void {
+    if (!this.isEditingName()) {
+      return;
+    }
     const name = this.nameDraft().trim();
     const error = validateStatementName(name, this._node);
     if (error) {
@@ -174,13 +192,47 @@ export class StatementComponent {
       return;
     }
     this._node.statement.name = name;
-    this.isEditingName.set(false);
-    this.nameError.set(null);
+    this.endNameEdit();
   }
 
   public cancelNameEdit(): void {
+    this.endNameEdit();
+  }
+
+  public ngOnDestroy(): void {
+    this.endNameEdit();
+  }
+
+  /**
+   * Clicking anywhere outside the name editor closes it: a valid name is saved,
+   * an invalid one is discarded.
+   */
+  private readonly onDocumentPointerDown = (event: PointerEvent): void => {
+    const editor = this.nameEditor?.nativeElement;
+    if (editor && event.target instanceof Node && editor.contains(event.target)) {
+      return;
+    }
+    this.finishNameEditOnOutsideClick();
+  };
+
+  private finishNameEditOnOutsideClick(): void {
+    if (!this.isEditingName()) {
+      return;
+    }
+    const name = this.nameDraft().trim();
+    if (validateStatementName(name, this._node) === null) {
+      this._node.statement.name = name;
+    }
+    this.endNameEdit();
+  }
+
+  private endNameEdit(): void {
     this.isEditingName.set(false);
     this.nameError.set(null);
+    document.removeEventListener("pointerdown", this.onDocumentPointerDown, true);
+    if (StatementComponent.activeNameEditor === this) {
+      StatementComponent.activeNameEditor = undefined;
+    }
   }
 
   public getStatementSeverity(
