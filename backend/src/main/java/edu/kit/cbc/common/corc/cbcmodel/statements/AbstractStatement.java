@@ -49,4 +49,22 @@ public abstract class AbstractStatement implements Generatable {
 
     public abstract boolean prove(ProofContext proofContext);
 
+    /**
+     * Short name of the statement type, the same abbreviation the editor uses for default
+     * statement names (e.g. "Rep" for a repetition).
+     * Deliberately not named like a getter so it is not serialized.
+     *
+     * @return the type abbreviation
+     */
+    public abstract String typeAbbreviation();
+
+    /**
+     * Name of the folder the proofs of this statement are stored in: {@code <Type>_<Name>}.
+     *
+     * @return the proof folder name
+     */
+    public String proofFolderName() {
+        return this.typeAbbreviation() + "_" + this.getName();
+    }
+
 }
