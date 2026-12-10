@@ -1,4 +1,4 @@
-import { nextStatementNumber, validateStatementName } from "./statement-names";
+import { nextStatementName, validateStatementName } from "./statement-names";
 
 interface TestNode {
   statement: { name: string };
@@ -24,13 +24,25 @@ describe("statement names", () => {
     first.children.push(undefined);
   });
 
-  it("numbers new statements after the highest number in the diagram", () => {
-    expect(nextStatementNumber(second)).toBe("5");
+  it("names new statements by type prefix and next free number", () => {
+    node("Seq1", second);
+    node("seq4", second);
+    node("Rep2", second);
+    expect(nextStatementName("COMPOSITION", second)).toBe("Seq5");
+    expect(nextStatementName("REPETITION", second)).toBe("Rep3");
+    expect(nextStatementName("SELECTION", second)).toBe("Sel1");
+    expect(nextStatementName("STATEMENT", second)).toBe("Asgn1");
+    expect(nextStatementName("SKIP", second)).toBe("Skip1");
   });
 
-  it("starts at 0 without a diagram or numeric names", () => {
-    expect(nextStatementNumber()).toBe("0");
-    expect(nextStatementNumber(node("ROOT"))).toBe("0");
+  it("starts at 1 without a diagram", () => {
+    expect(nextStatementName("COMPOSITION")).toBe("Seq1");
+  });
+
+  it("ignores names that only start with a prefix", () => {
+    node("Seq2a", second);
+    node("Sequence", second);
+    expect(nextStatementName("COMPOSITION", second)).toBe("Seq1");
   });
 
   it("accepts a unique name of letters and digits", () => {
@@ -47,9 +59,9 @@ describe("statement names", () => {
     expect(validateStatementName("a b", second)).not.toBeNull();
   });
 
-  it("allows at most 12 characters", () => {
-    expect(validateStatementName("abcdefghijkl", second)).toBeNull();
-    expect(validateStatementName("abcdefghijklm", second)).not.toBeNull();
+  it("allows at most 15 characters", () => {
+    expect(validateStatementName("abcdefghijklmno", second)).toBeNull();
+    expect(validateStatementName("abcdefghijklmnop", second)).not.toBeNull();
   });
 
   it("rejects duplicates, ignoring case", () => {

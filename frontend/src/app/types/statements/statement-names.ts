@@ -17,7 +17,7 @@ interface NamedTreeNode {
 export const STATEMENT_NAME_PATTERN = /^[A-Za-z0-9]+$/;
 
 /** Longest allowed name, so it fits in the statement box header. */
-export const STATEMENT_NAME_MAX_LENGTH = 12;
+export const STATEMENT_NAME_MAX_LENGTH = 15;
 
 function findRoot(node: NamedTreeNode): NamedTreeNode {
   let current = node;
@@ -43,23 +43,42 @@ function allNodesOfDiagram(node: NamedTreeNode): NamedTreeNode[] {
   return nodes;
 }
 
+/** Prefix of the default name for each non-root statement type. */
+export const STATEMENT_NAME_PREFIXES = {
+  COMPOSITION: "Seq",
+  REPETITION: "Rep",
+  SELECTION: "Sel",
+  STATEMENT: "Asgn",
+  SKIP: "Skip",
+  RETURN: "Ret",
+} as const;
+
+export type NamedStatementType = keyof typeof STATEMENT_NAME_PREFIXES;
+
 /**
- * The next default name for a new statement: one more than the highest
- * purely numeric name in the diagram, starting at 0.
+ * The default name for a new statement: its type prefix followed by one more
+ * than the highest number already used with that prefix in the diagram,
+ * starting at 1 (e.g. Seq1, Seq2, Rep1). Matching ignores case, like the
+ * duplicate check.
+ * @param type The type of the new statement.
  * @param anyNodeInDiagram Any node of the diagram the new statement is added to.
  */
-export function nextStatementNumber(anyNodeInDiagram?: NamedTreeNode): string {
-  if (!anyNodeInDiagram) {
-    return "0";
-  }
-  let highest = -1;
-  for (const node of allNodesOfDiagram(anyNodeInDiagram)) {
-    const name = node.statement.name;
-    if (/^\d+$/.test(name)) {
-      highest = Math.max(highest, Number(name));
+export function nextStatementName(
+  type: NamedStatementType,
+  anyNodeInDiagram?: NamedTreeNode,
+): string {
+  const prefix = STATEMENT_NAME_PREFIXES[type];
+  const pattern = new RegExp(`^${prefix}(\\d+)$`, "i");
+  let highest = 0;
+  if (anyNodeInDiagram) {
+    for (const node of allNodesOfDiagram(anyNodeInDiagram)) {
+      const match = pattern.exec(node.statement.name);
+      if (match) {
+        highest = Math.max(highest, Number(match[1]));
+      }
     }
   }
-  return String(highest + 1);
+  return `${prefix}${highest + 1}`;
 }
 
 /**

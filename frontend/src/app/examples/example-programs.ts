@@ -41,7 +41,7 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
             new Condition("i > 7"),
             new Condition("i > 8"),
             new Statement(
-              "Statement",
+              "Increment",
               new Condition("i > 7"),
               new Condition("i > 8"),
               "i = i + 1;",
@@ -67,12 +67,12 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
             new Condition("appears(A, x, 0, A.length)"),
             new Condition("A[i] == x"),
             new CompositionStatement(
-              "Comp",
+              "Seq1",
               new Condition("appears(A, x, 0, A.length)"),
               new Condition("A[i] == x"),
               new Condition("appears(A, x, 0, A.length) && i == A.length-1"),
               new Statement(
-                "Statement",
+                "Init",
                 new Condition("appears(A, x, 0, A.length)"),
                 new Condition(
                   "appears(A, x, 0, A.length) && i == A.length-1",
@@ -81,11 +81,11 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
                 new Position(0, 800),
               ),
               new RepetitionStatement(
-                "Repetition",
+                "Loop",
                 new Condition("appears(A, x, 0, A.length) && i == A.length-1"),
                 new Condition("A[i] == x"),
                 new Statement(
-                  "Statement2",
+                  "LoopBody",
                   new Condition("!appears(A,x,i+1,A.length) && (A[i] != x)"),
                   new Condition("!appears(A,x,i+1,A.length)"),
                   "i = i-1;",
@@ -141,24 +141,24 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
             new Condition("A.length > 0"),
             new Condition("maxe(A, 0, A.length, i)"),
             new CompositionStatement(
-              "Comp1",
+              "Seq1",
               new Condition("A.length > 0"),
               new Condition("maxe(A, 0, A.length, i)"),
               new Condition("A.length > 0 && i == 0 && j == 1"),
               new CompositionStatement(
-                "Comp2",
+                "Seq2",
                 new Condition("A.length > 0"),
                 new Condition("A.length > 0 && i == 0 && j == 1"),
                 new Condition("A.length > 0 && i == 0"),
                 new Statement(
-                  "Statement1",
+                  "InitI",
                   new Condition("A.length > 0"),
                   new Condition("A.length > 0 && i == 0"),
                   "i = 0;",
                   new Position(0, 1200),
                 ),
                 new Statement(
-                  "Statement2",
+                  "InitJ",
                   new Condition("A.length > 0 && i == 0"),
                   new Condition("A.length > 0 && i == 0 && j == 1"),
                   "j = 1;",
@@ -167,16 +167,16 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
                 new Position(0, 800),
               ),
               new RepetitionStatement(
-                "Repetition",
+                "Loop",
                 new Condition("A.length > 0 && i == 0 && j == 1"),
                 new Condition("maxe(A,0, A.length,i)"),
                 new CompositionStatement(
-                  "CompLoop",
+                  "SeqLoop",
                   new Condition("maxe(A,0,j,i) && (j!=A.length)"),
                   new Condition("maxe(A,0,j,i)"),
                   new Condition("maxe(A,0,j+1,i)"),
                   new SelectionStatement(
-                    "Selection",
+                    "Sel1",
                     new Condition("maxe(A,0,j,i) && (j!=A.length)"),
                     new Condition("maxe(A,0,j+1,i)"),
                     [
@@ -185,7 +185,7 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
                     ],
                     [
                       new Statement(
-                        "Statement3",
+                        "newMax",
                         new Condition(
                           "maxe(A,0,j,i) && (j!=A.length) && A[j] > A[i]",
                         ),
@@ -194,7 +194,7 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
                         new Position(600, 2000),
                       ),
                       new SkipStatement(
-                        "Statement4",
+                        "Skip1",
                         new Condition(
                           "maxe(A,0,j,i) && (j!=A.length) && A[j] <= A[i]",
                         ),
@@ -206,7 +206,7 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
                     new Position(0, 1575),
                   ),
                   new Statement(
-                    "Statement5",
+                    "IncrementJ",
                     new Condition("maxe(A,0,j+1,i)"),
                     new Condition("maxe(A,0,j,i)"),
                     "j = j + 1;",
@@ -267,7 +267,7 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
                 "(\\old(balance) + x < limit ==> balance == \\old(balance))",
             ),
             new CompositionStatement(
-              "Comp1",
+              "Seq1",
               new Condition("true"),
               new Condition(
                 "(\\old(balance) + x >= limit ==> balance == \\old(balance) + x) && " +
@@ -275,14 +275,14 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
               ),
               new Condition("newBalance == balance + x"),
               new Statement(
-                "Statement1",
+                "AssignNewBalance",
                 new Condition("true"),
                 new Condition("newBalance == balance + x"),
                 "newBalance = balance + x;",
                 new Position(0, 975),
               ),
               new SelectionStatement(
-                "Selection",
+                "Sel1",
                 new Condition("newBalance == balance + x"),
                 new Condition(
                   "(\\old(balance) + x >= limit ==> balance == \\old(balance) + x) && " +
@@ -294,7 +294,7 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
                 ],
                 [
                   new Statement(
-                    "Statement3",
+                    "executeTransaction",
                     new Condition(
                       "newBalance == balance + x && newBalance >= limit",
                     ),
@@ -306,7 +306,7 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
                     new Position(350, 1400),
                   ),
                   new SkipStatement(
-                    "Statement4",
+                    "Skip1",
                     new Condition(
                       "newBalance == balance + x && newBalance < limit",
                     ),
@@ -347,30 +347,30 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
             new Condition("true"),
             new Condition("containsOldElements(A, \\old(A)) && sort(A)"),
             new CompositionStatement(
-              "0",
+              "Seq1",
               new Condition("true"),
               new Condition("containsOldElements(A, \\old(A)) && sort(A)"),
               new Condition("i==0"),
               new Statement(
-                "1",
+                "InitI",
                 new Condition("true"),
                 new Condition("i==0"),
                 "i=0;",
                 new Position(-25, 650),
               ),
               new RepetitionStatement(
-                "2",
+                "OuterLoop",
                 new Condition("i==0"),
                 new Condition("containsOldElements(A, \\old(A)) && sort(A)"),
                 new CompositionStatement(
-                  "3",
+                  "OuterLoopSeq",
                   new Condition("partSort(A,i) && i < A.length"),
                   new Condition("partSort(A,i)"),
                   new Condition(
                     "partSort(A,i) && i < A.length && j == A.length-2",
                   ),
                   new Statement(
-                    "4",
+                    "InitJ",
                     new Condition("partSort(A,i) && i < A.length"),
                     new Condition(
                       "partSort(A,i) && i < A.length && j == A.length-2",
@@ -379,14 +379,14 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
                     new Position(450, 1250),
                   ),
                   new CompositionStatement(
-                    "5",
+                    "Seq3",
                     new Condition(
                       "partSort(A,i) && i < A.length && j == A.length-2",
                     ),
                     new Condition("partSort(A,i)"),
                     new Condition("partSort(A,i+1)"),
                     new RepetitionStatement(
-                      "7",
+                      "InnerLoop",
                       new Condition(
                         "partSort(A,i) && i < A.length && j == A.length-2",
                       ),
@@ -394,7 +394,7 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
                         "partSort(A,i+1)",
                       ),
                       new CompositionStatement(
-                        "8",
+                        "InnerLoopSeq",
                         new Condition(
                           "partSort(A,i) && (\\forall int h; (j < h && h < A.length ==> A[j+1] <= A[h])) && j>=i",
                         ),
@@ -405,7 +405,7 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
                           "partSort(A,i) && (\\forall int h; (j < h && h < A.length ==> A[j] <= A[h]))",
                         ),
                         new SelectionStatement(
-                          "10",
+                          "Sel1",
                           new Condition(
                             "partSort(A,i) && (\\forall int h; (j < h && h < A.length ==> A[j+1] <= A[h])) && j>=i",
                           ),
@@ -418,7 +418,7 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
                           ],
                           [
                             new Statement(
-                              "11",
+                              "Swap",
                               new Condition(
                                 "partSort(A,i) && (\\forall int h; (j < h && h < A.length ==> A[j+1] <= A[h])) && j>=i & A[j] > A[j+1]",
                               ),
@@ -429,7 +429,7 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
                               new Position(425, 2625),
                             ),
                             new SkipStatement(
-                              "12",
+                              "Skip",
                               new Condition(
                                 "partSort(A,i) && (\\forall int h; (j < h && h < A.length ==> A[j+1] <= A[h])) && j>=i & A[j] <= A[j+1]",
                               ),
@@ -443,7 +443,7 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
                           new Position(250, 2150),
                         ),
                         new Statement(
-                          "9",
+                          "DecrementJ",
                           new Condition(
                             "partSort(A,i) && (\\forall int h; (j < h && h < A.length ==> A[j] <= A[h]))",
                           ),
@@ -466,7 +466,7 @@ export const EXAMPLE_PROGRAMS: ExampleProgram[] = [
                       new Position(300, 1550),
                     ),
                     new Statement(
-                      "6",
+                      "IncrementI",
                       new Condition("partSort(A,i+1)"),
                       new Condition("partSort(A,i)"),
                       "i=i+1;",
