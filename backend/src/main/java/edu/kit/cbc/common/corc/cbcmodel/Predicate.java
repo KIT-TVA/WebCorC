@@ -16,6 +16,10 @@ public class Predicate {
     private String definition;
 
     public int getArgumentCount() {
-        return this.signature.split(SIGNATURE_ARGUMENT_DELIMITER).length;
+        if (signature.contains(this.name + " *( *)")) {
+            return 0;
+        } else {
+            return this.signature.split(SIGNATURE_ARGUMENT_DELIMITER).length;
+        }
     }
 }
