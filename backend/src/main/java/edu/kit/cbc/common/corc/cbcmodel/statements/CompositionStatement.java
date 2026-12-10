@@ -13,6 +13,11 @@ import lombok.Setter;
 @NoArgsConstructor
 public class CompositionStatement extends AbstractStatement {
 
+    @Override
+    public String typeAbbreviation() {
+        return "Seq";
+    }
+
     private AbstractStatement firstStatement;
     private AbstractStatement secondStatement;
     private Condition intermediateCondition;

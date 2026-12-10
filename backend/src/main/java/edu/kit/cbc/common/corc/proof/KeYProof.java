@@ -61,6 +61,8 @@ public class KeYProof {
     private final Condition preCondition;
     private final Condition postCondition;
     private final String statementName;
+    // Folder (below the proof folder) the proof files of the statement are written to, e.g. "Rep_Loop".
+    private final String folderName;
     private final String programStatement;
     private final List<JavaVariable> programVariables;
     private final List<Condition> globalConditions;
@@ -80,7 +82,8 @@ public class KeYProof {
     }
 
     private File createProofFile() throws IOException {
-        Path tmpDir = Files.createTempDirectory(proofFolder, statementName);
+        Path statementFolder = Files.createDirectories(proofFolder.resolve(folderName));
+        Path tmpDir = Files.createTempDirectory(statementFolder, statementName);
         this.includedFiles.forEach(file -> {
             try {
                 Files.copy(file, tmpDir.resolve(file.getFileName()));
