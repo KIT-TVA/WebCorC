@@ -71,14 +71,6 @@ public final class Scope {
         );
     }
 
-    public Scope withoutPredicates() {
-        return new Scope(
-            this.variables,
-            this.classes,
-            Set.of()
-        );
-    }
-
     public Scope mergedWith(Scope other) {
         return new Scope(
             union(this.variables, other.variables),
@@ -110,26 +102,27 @@ public final class Scope {
         );
     }
 
-    public boolean containsMethod(String methodName) {
+    public boolean containsMethod(String methodName, int argumentCount) {
         return classes.stream().flatMap(currentClass ->
                 currentClass.methods().stream()
             ).anyMatch(method ->
             method.name().equals(methodName)
+            && method.parameter().size() == argumentCount
         );
     }
 
-    public boolean containsPredicate(String name) {
+    public boolean containsPredicate(String name, int argumentCount) {
         return predicates.stream().anyMatch(predicate ->
-            name.equals(predicate.getName())
+            name.equals(predicate.getName()) && predicate.getArgumentCount() == argumentCount
         );
     }
 
-    public boolean containsMethodOrPredicate(String name) {
-        return containsMethod(name) || containsPredicate(name);
+    public boolean containsMethodOrPredicate(String name, int argumentCount) {
+        return containsMethod(name, argumentCount) || containsPredicate(name, argumentCount);
     }
 
     private static <T> Set<T> union(Set<T> a, Set<T> b) {
-        var copy = new HashSet<T>(a);
+        Set<T> copy = new HashSet<>(a);
         copy.addAll(b);
         return copy;
     }

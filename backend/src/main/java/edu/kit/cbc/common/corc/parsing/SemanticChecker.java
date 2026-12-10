@@ -148,13 +148,16 @@ public class SemanticChecker {
             }
             case CallTree call -> {
                 if (call.params() != null) {
-                    if (scope.containsMethodOrPredicate(call.name().name())) {
+                    if (scope.containsMethodOrPredicate(call.name().name(), call.params().size())) {
                         for (Tree param : call.params()) {
                             //TODO: compare provided argument against the method signature.
                             checkTree(param, scope);
                         }
                     } else {
-                        throw new SemanticException("Method with the name '%s' could not get found%n".formatted(call.name().name()));
+                        throw new SemanticException("Method with the name '%s' and '%d' arguments could not get found%n".formatted(
+                            call.name().name(),
+                            call.params().size())
+                        );
                     }
                 }
             }
