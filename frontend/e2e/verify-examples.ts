@@ -142,6 +142,12 @@ async function verifyDiagram(
     // build the same request body as NetworkJobService.verify().
     const opened = mapper.importFormula(mapper.exportFormula(diagram.content));
     const body = new ApiDiagramFile("", mapper.exportFormula(opened), "file").content;
+    // The backend expects predicates in the CBC formula payload (as the app does via
+    // NetworkJobService.verify() → content.predicates = this.predicateService.getPredicates()).
+    if (example.predicates && example.predicates.length > 0) {
+      body.predicates = example.predicates;
+    }
+
     const response = await expectOk(
       await request(`/editor/verify?projectId=${encodeURIComponent(projectId)}`, {
         method: "POST",
