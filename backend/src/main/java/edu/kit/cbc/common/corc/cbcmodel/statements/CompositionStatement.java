@@ -24,6 +24,17 @@ public class CompositionStatement extends AbstractStatement {
 
     @Override
     public boolean prove(ProofContext proofContext) {
+        if (this.firstStatement == null) {
+            this.firstStatement = new SkipStatement();
+            this.firstStatement.setPreCondition(this.getPreCondition());
+            this.firstStatement.setPostCondition(this.intermediateCondition);
+        }
+        if (secondStatement == null) {
+            this.secondStatement = new SkipStatement();
+            this.secondStatement.setPreCondition(this.intermediateCondition);
+            this.secondStatement.setPostCondition(this.getPostCondition());
+        }
+
         boolean firstProve = firstStatement.prove(proofContext);
         boolean secondProve = secondStatement.prove(proofContext);
 
