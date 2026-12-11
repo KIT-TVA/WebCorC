@@ -29,6 +29,12 @@ public class SmallRepetitionStatement extends AbstractStatement {
     @Override
     public boolean prove(ProofContext proofContext) {
         KeYProofGenerator proofGenerator = new KeYProofGenerator(proofContext);
+        if (this.loopStatement == null) {
+            this.loopStatement = new SkipStatement();
+            this.loopStatement.setPreCondition(this.getPreCondition());
+            this.loopStatement.setPostCondition(this.getPostCondition());
+        }
+
         /*First Step: Prove that loop statement is correct*/
         if (!loopStatement.prove(proofContext)) {
             proofContext.getLogger().accept("ERROR: Proving the loop statement of statement \"" + this.getName() + "\" failed!");

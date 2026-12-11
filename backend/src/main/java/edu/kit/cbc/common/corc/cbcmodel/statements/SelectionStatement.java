@@ -5,6 +5,7 @@ import edu.kit.cbc.common.corc.parsing.condition.ConditionPrinter;
 import edu.kit.cbc.common.corc.proof.KeYProof;
 import edu.kit.cbc.common.corc.proof.KeYProofGenerator;
 import edu.kit.cbc.common.corc.proof.ProofContext;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -28,15 +29,34 @@ public class SelectionStatement extends AbstractStatement {
     @Override
     public boolean prove(ProofContext proofContext) {
         /*First Step: Prove that all commands are correct*/
-        Map<AbstractStatement, Boolean> cmdProofs = commands.stream()
-            .collect(Collectors.toMap(
-                stmt -> stmt,
-                stmt -> stmt.prove(proofContext)
-            ));
+        this.commands.forEach(
+            System.out::println
+        );
 
-        if (cmdProofs.containsValue(Boolean.FALSE)) {
+        this.guards.forEach(
+            System.out::println
+        );
+
+        Map<AbstractStatement, Boolean> commandProofs = new HashMap<>();
+
+        for (int i = 0; i < this.commands.size(); i++) {
+            Condition condition = this.guards.get(i);
+            AbstractStatement statement = this.commands.get(i);
+
+            if (statement == null) {
+                statement = new SkipStatement();
+                statement.setPreCondition(Condition.fromListToConditionAnd(
+                    List.of(this.getPreCondition(), condition)
+                ));
+                statement.setPostCondition(this.getPostCondition());
+            }
+
+            commandProofs.put(statement, statement.prove(proofContext));
+        }
+
+        if (commandProofs.containsValue(Boolean.FALSE)) {
             //Find statement that produces the problem
-            Set<AbstractStatement> failedProofs = cmdProofs.entrySet().stream()
+            Set<AbstractStatement> failedProofs = commandProofs.entrySet().stream()
                 .filter(entry -> !entry.getValue())
                 .map(Map.Entry::getKey)
                 .collect(Collectors.toSet());
