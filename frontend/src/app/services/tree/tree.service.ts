@@ -402,7 +402,7 @@ export class TreeService {
         const nodes: AbstractStatementNode[] = [];
         for (const child of node.children) {
             if (child) {
-                nodes.push(...this.collectSubtreeNodes(child));
+                nodes.push(child, ...this.collectSubtreeNodes(child));
             }
         }
         return nodes;
