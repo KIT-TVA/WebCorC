@@ -54,7 +54,10 @@ export class TreeService {
         this._renames = [];
         this._globalConditions = [];
         newFormula.javaVariables.forEach((variable) => {
-            this.addVariable(variable.type + " " + variable.name, variable.kind);
+            const typeAndName = variable.type
+                ? `${variable.type} ${variable.name}`
+                : variable.name;
+            this.addVariable(typeAndName, variable.kind);
         });
         if (newFormula.renamings) {
             newFormula.renamings.forEach((renaming) => {
