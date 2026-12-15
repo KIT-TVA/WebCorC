@@ -22,6 +22,18 @@
   padding-right: 2rem;
 }
 
+/*
+ * Firefox snaps the 1px wide text cursor to whole device pixels. On a zoomed out
+ * canvas it is narrower than that and, depending on its position, gets rounded to
+ * zero: the field has focus but shows no cursor. Rotated content is not snapped,
+ * so an imperceptible rotation keeps the cursor visible.
+ */
+@supports (-moz-appearance: none) {
+  .condition-textarea:focus {
+    transform: rotate(0.05deg);
+  }
+}
+
 .condition-button-stack {
     display: flex;
     flex-direction: column;
