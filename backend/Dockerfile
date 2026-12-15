@@ -7,7 +7,7 @@ FROM eclipse-temurin:21-jre
 WORKDIR /home/app
 
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends python3 python3-pip && \
+    apt-get install -y --no-install-recommends python3 python3-pip z3 && \
     rm -rf /var/lib/apt/lists/*
 
 COPY --from=builder /home/app/target/classes /home/app/classes
