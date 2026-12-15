@@ -55,6 +55,7 @@ public class KeYInteraction {
             Map<String, String> newSettings = new HashMap<>(oldSettings);
             newSettings.putAll(MiscTools.getDefaultTacletOptions());
             newSettings.put("runtimeExceptions", "runtimeExceptions:ban");
+            newSettings.put("floatRules", "floatRules:assumeStrictfp");
             choiceSettings.setDefaultChoices(newSettings);
 
             KeYEnvironment<?> env = KeYEnvironment.load(location.toPath());
