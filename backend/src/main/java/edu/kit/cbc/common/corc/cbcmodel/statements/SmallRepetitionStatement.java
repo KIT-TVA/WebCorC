@@ -29,25 +29,25 @@ public class SmallRepetitionStatement extends AbstractStatement {
     @Override
     public boolean prove(ProofContext proofContext) {
         KeYProofGenerator proofGenerator = new KeYProofGenerator(proofContext);
-        if (this.loopStatement == null) {
-            this.loopStatement = new SkipStatement();
-            this.loopStatement.setPreCondition(this.getPreCondition());
-            this.loopStatement.setPostCondition(this.getPostCondition());
-        }
-
-        /*First Step: Prove that loop statement is correct*/
-        if (!loopStatement.prove(proofContext)) {
+        /*First Step: Prove that loop statement is correct. An unrefined loop statement counts as unproven.*/
+        boolean loopStatementProven = this.proveChild(loopStatement, "loop statement", proofContext);
+        if (!loopStatementProven && loopStatement != null) {
             proofContext.getLogger().accept("ERROR: Proving the loop statement of statement \"" + this.getName() + "\" failed!");
-            return false;
         }
 
+        /*The variant proof runs the code of the loop statement, so it is only meaningful once the loop
+         * statement is fully refined. The remaining proofs do not depend on it and run in any case.*/
         if (!isVariantProven) {
-            KeYProof variantProof = proofGenerator.generateVariantProof(variant, invariant, guard, this);
-            this.isVariantProven = variantProof.execute();
+            if (isUnrefined(loopStatement)) {
+                proofContext.getLogger().accept("ERROR: The variant of statement \"" + this.getName()
+                    + "\" cannot be proven until its loop statement is fully refined!");
+            } else {
+                KeYProof variantProof = proofGenerator.generateVariantProof(variant, invariant, guard, this);
+                this.isVariantProven = variantProof.execute();
 
-            if (!this.isVariantProven) {
-                proofContext.getLogger().accept("ERROR: Proving that the variant of statement \"" + this.getName() + "\" is a variant failed!");
-                return false;
+                if (!this.isVariantProven) {
+                    proofContext.getLogger().accept("ERROR: Proving that the variant of statement \"" + this.getName() + "\" is a variant failed!");
+                }
             }
         }
 
@@ -62,7 +62,6 @@ public class SmallRepetitionStatement extends AbstractStatement {
             if (!this.isPreProven) {
                 proofContext.getLogger().accept("ERROR: The implication of Pre => Invariant failed for statement: "
                     + this.getName());
-                return false;
             }
         }
 
@@ -76,12 +75,16 @@ public class SmallRepetitionStatement extends AbstractStatement {
             if (!this.isPostProven) {
                 proofContext.getLogger().accept("ERROR: The implication of (Invariant && !Guard) => Post failed for statement: "
                     + this.getName());
-                return false;
             }
         }
 
-        this.isProven = true;
-        return true;
+        this.isProven = loopStatementProven && this.isVariantProven && this.isPreProven && this.isPostProven;
+        return this.isProven;
+    }
+
+    @Override
+    public boolean hasUnrefinedParts() {
+        return isUnrefined(loopStatement);
     }
 
     @Override
@@ -93,7 +96,7 @@ public class SmallRepetitionStatement extends AbstractStatement {
             
             """;
 
-        return String.format(whilePattern, ConditionPrinter.print(guard.getParsedCondition()), loopStatement.generateCode());
+        return String.format(whilePattern, ConditionPrinter.print(guard.getParsedCondition()), childCode(loopStatement));
     }
 
     @Override
