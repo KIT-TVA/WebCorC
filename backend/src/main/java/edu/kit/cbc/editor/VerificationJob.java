@@ -17,6 +17,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
 import lombok.Getter;
@@ -76,7 +77,7 @@ public class VerificationJob extends Thread {
 
     public void run() {
         log("verification started");
-        boolean proven = formula.getStatement().prove(context.build());
+        boolean proven = this.prove();
         formula.setProven(proven);
 
         Path proofFolder = context.build().getProofFolder();
@@ -155,6 +156,27 @@ public class VerificationJob extends Thread {
         }
 
         onFinished.run();
+    }
+
+    /**
+     * Proves the formula. A missing root statement (an empty program) counts as unproven, and an
+     * unexpected exception is logged and counts as unproven too, so the job always completes and
+     * reports a result instead of leaving the client waiting.
+     *
+     * @return whether the formula is proven
+     */
+    private boolean prove() {
+        if (formula.getStatement() == null) {
+            log("ERROR: The program has no statement yet, so there is nothing to prove!");
+            return false;
+        }
+        try {
+            return formula.getStatement().prove(context.build());
+        } catch (RuntimeException e) {
+            LOGGER.log(Level.SEVERE, "Verification failed with an unexpected error", e);
+            log("ERROR: Verification failed with an unexpected error: " + e);
+            return false;
+        }
     }
 
     public void addListener(Function<String, Boolean> listener) {
