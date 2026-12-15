@@ -16,7 +16,7 @@ public class Predicate {
     private String definition;
 
     public int getArgumentCount() {
-        if (signature.contains(this.name + " *( *)")) {
+        if (signature.replace(" ", "").contains(this.name + "()")) {
             return 0;
         } else {
             return this.signature.split(SIGNATURE_ARGUMENT_DELIMITER).length;
