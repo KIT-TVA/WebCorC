@@ -1,21 +1,11 @@
 package edu.kit.cbc.common.corc;
 
 import de.uka.ilkd.key.control.KeYEnvironment;
-import de.uka.ilkd.key.proof.Goal;
 import de.uka.ilkd.key.proof.Proof;
 import de.uka.ilkd.key.proof.io.ProblemLoaderException;
 import de.uka.ilkd.key.proof.io.ProofSaver;
-import de.uka.ilkd.key.rule.IBuiltInRuleApp;
 import de.uka.ilkd.key.settings.ChoiceSettings;
-import de.uka.ilkd.key.settings.DefaultSMTSettings;
-import de.uka.ilkd.key.settings.ProofIndependentSettings;
 import de.uka.ilkd.key.settings.ProofSettings;
-import de.uka.ilkd.key.smt.SMTProblem;
-import de.uka.ilkd.key.smt.SMTRule;
-import de.uka.ilkd.key.smt.SMTSolverResult;
-import de.uka.ilkd.key.smt.SolverLauncher;
-import de.uka.ilkd.key.smt.solvertypes.SolverType;
-import de.uka.ilkd.key.smt.solvertypes.SolverTypes;
 import de.uka.ilkd.key.strategy.StrategyProperties;
 import de.uka.ilkd.key.util.MiscTools;
 import java.io.File;
@@ -23,7 +13,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.NonNull;
 
@@ -55,7 +44,6 @@ public class KeYInteraction {
             Map<String, String> newSettings = new HashMap<>(oldSettings);
             newSettings.putAll(MiscTools.getDefaultTacletOptions());
             newSettings.put("runtimeExceptions", "runtimeExceptions:ban");
-            newSettings.put("floatRules", "floatRules:assumeStrictfp");
             choiceSettings.setDefaultChoices(newSettings);
 
             KeYEnvironment<?> env = KeYEnvironment.load(location.toPath());
@@ -73,7 +61,6 @@ public class KeYInteraction {
             // Start auto mode
             env.getUi().getProofControl().startAndWaitForAutoMode(proof);
 
-            closeOpenGoalsWithFloatSolver(proof);
             // Show proof result
             try {
                 Path parentDir = location.getParentFile().toPath();
@@ -89,40 +76,6 @@ public class KeYInteraction {
             e.printStackTrace();
         }
         return null;
-    }
-
-    private static void closeOpenGoalsWithFloatSolver(Proof proof) {
-        if (proof.closed()) {
-            return;
-        }
-        SolverType z3fp = SolverTypes
-            .getSolverTypes().stream()
-            .filter(t -> t.getName().equals("Z3_FP"))
-            .findFirst().orElse(null);
-        if (z3fp == null || !z3fp.isInstalled(true)) {
-            System.err.println("Z3_FP solver not available: is the 'z3' binary on the PATH?");
-            return;
-        }
-        for (Goal goal : proof.openGoals()) {
-            try {
-                DefaultSMTSettings settings = new DefaultSMTSettings(
-                    proof.getSettings().getSMTSettings(),
-                    ProofIndependentSettings.DEFAULT_INSTANCE.getSMTSettings(),
-                    proof.getSettings().getNewSMTSettings(), proof);
-                SMTProblem problem = new SMTProblem(goal);
-                // A SolverLauncher must not be reused, so one is created per goal
-                new SolverLauncher(settings).launch(List.of(z3fp), List.of(problem), proof.getServices());
-                SMTSolverResult result = problem.getFinalResult();
-                System.out.println("Z3_FP on goal " + goal.node().serialNr() + ": " + result);
-                if (result.isValid() == SMTSolverResult.ThreeValuedTruth.VALID) {
-                    IBuiltInRuleApp app = SMTRule.INSTANCE.createApp("Z3_FP");
-                    app = app.tryToInstantiate(goal);
-                    goal.apply(app);
-                }
-            } catch (RuntimeException e) {
-                System.err.println("Z3_FP failed on goal " + goal.node().serialNr() + ": " + e.getMessage());
-            }
-        }
     }
 
     private static @NonNull StrategyProperties getStrategyProperties(boolean inlining, Proof proof) {

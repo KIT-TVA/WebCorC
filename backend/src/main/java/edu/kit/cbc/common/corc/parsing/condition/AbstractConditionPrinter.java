@@ -7,8 +7,6 @@ import edu.kit.cbc.common.corc.parsing.lexer.Operator;
 import edu.kit.cbc.common.corc.parsing.parser.ast.ArrayAcessTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.BinaryOperationTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.CallTree;
-import edu.kit.cbc.common.corc.parsing.parser.ast.DoubleLiteralTree;
-import edu.kit.cbc.common.corc.parsing.parser.ast.FloatLiteralTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.IdentTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.IntLiteralTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.LengthTree;
@@ -68,12 +66,8 @@ public abstract class AbstractConditionPrinter {
                 printTree(name);
                 print("_oldVal");
             }
-            case IdentTree(String identifier) -> {
-                print(identifier);
-            }
+            case IdentTree(String identifier) -> print(identifier);
             case IntLiteralTree(int value) -> print(String.valueOf(value));
-            case FloatLiteralTree(float value) -> print(value + "f");
-            case DoubleLiteralTree(double value) -> print(value + "d");
             case CallTree(IdentTree name, List<Tree> params) -> {
                 printTree(name);
                 print("(");
