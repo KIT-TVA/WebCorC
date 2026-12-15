@@ -45,6 +45,6 @@ export class JavaVariable implements IJavaVariable {
   }
 
   public toString() {
-    return this.name;
+    return `${this.type} ${this.name}`;
   }
 }
