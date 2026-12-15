@@ -5,12 +5,14 @@ import { MatInputModule } from "@angular/material/input";
 import { MatButtonModule } from "@angular/material/button";
 import { MatIconModule } from "@angular/material/icon";
 import {
+  AbstractControl,
   FormArray,
   FormBuilder,
   FormControl,
   FormGroup,
   FormsModule,
   ReactiveFormsModule,
+  ValidationErrors,
   Validators,
 } from "@angular/forms";
 import { MatDividerModule } from "@angular/material/divider";
@@ -24,6 +26,15 @@ import { InputIcon } from "@openng/optimus-ui/inputicon";
 import { $dt } from "@openng/optimus-ui-themes";
 import { InputText } from "@openng/optimus-ui/inputtext";
 import { Subscription } from "rxjs";
+
+/** Requires a variable declaration to consist of a type and a name */
+function declarationValidator(
+  control: AbstractControl,
+): ValidationErrors | null {
+  return JavaVariable.isValidDeclaration(control.value ?? "")
+    ? null
+    : { declaration: true };
+}
 
 /**
  * Component to edit the variables of the file.
@@ -57,6 +68,8 @@ export class VariablesComponent implements AfterViewInit, OnDestroy {
   treeService = inject(TreeService);
 
   private isEmpty = true;
+  /** The last value that could not be added because it is no valid declaration */
+  private rejectedValue: string | undefined;
   private subscriptions: Subscription = new Subscription();
   /**
    * Forms Template
@@ -92,7 +105,10 @@ export class VariablesComponent implements AfterViewInit, OnDestroy {
     this.items.clear();
     this.treeService.variables.forEach((variable) => {
       const newVariable = this._fb.group({
-        name: new FormControl(variable, [Validators.required]),
+        name: new FormControl(variable, [
+          Validators.required,
+          declarationValidator,
+        ]),
       });
       this.items.push(newVariable);
     });
@@ -108,13 +124,18 @@ export class VariablesComponent implements AfterViewInit, OnDestroy {
       return;
     }
 
+    if (!JavaVariable.isValidDeclaration(value)) {
+      this.rejectedValue = value;
+      return;
+    }
+
     if (!this.treeService.addVariable(value, "LOCAL")) {
       this.variables.controls["newVariable"].reset();
       return;
     }
 
     const variable = this._fb.group({
-      name: new FormControl(value, [Validators.required]),
+      name: new FormControl(value, [Validators.required, declarationValidator]),
     });
 
     this.items.push(variable);
@@ -182,7 +203,7 @@ export class VariablesComponent implements AfterViewInit, OnDestroy {
   public get javaVariables() {
     return this.items
       .getRawValue()
-      .map((value) => new JavaVariable(value.name, "LOCAL"));
+      .map((value) => JavaVariable.fromDeclaration(value.name ?? "", "LOCAL"));
   }
 
   public get variables(): FormGroup {
@@ -193,6 +214,14 @@ export class VariablesComponent implements AfterViewInit, OnDestroy {
     return !(
       this._variables.controls["newVariable"].value == null ||
       this._variables.controls["newVariable"].value == ""
+    );
+  }
+
+  /** Whether the current input was rejected, until the user changes it */
+  public get newVariableRejected(): boolean {
+    return (
+      !!this.rejectedValue &&
+      this._variables.controls["newVariable"].value === this.rejectedValue
     );
   }
 

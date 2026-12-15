@@ -40,11 +40,30 @@ export class JavaVariable implements IJavaVariable {
     }
   }
 
+  /** Whether the text consists of exactly a type and a name, e.g. "int x" */
+  public static isValidDeclaration(declaration: string): boolean {
+    return /^\S+\s+\S+$/.test(declaration.trim());
+  }
+
+  /**
+   * Create a variable from user input or a stored diagram.
+   * A declaration without a recognizable type is kept unchanged as the name,
+   * so that it stays visible and can be corrected instead of getting lost.
+   */
+  public static fromDeclaration(
+    declaration: string,
+    kind: JavaVariableKind,
+  ): JavaVariable {
+    return JavaVariable.isValidDeclaration(declaration)
+      ? new JavaVariable(declaration, kind)
+      : new JavaVariable("", declaration.trim(), kind);
+  }
+
   equalName(variable: JavaVariable): boolean {
     return this.type == variable.type && this.name == variable.name;
   }
 
   public toString() {
-    return `${this.type} ${this.name}`;
+    return this.type ? `${this.type} ${this.name}` : this.name;
   }
 }

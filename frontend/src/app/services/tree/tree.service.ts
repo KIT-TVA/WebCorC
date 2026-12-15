@@ -59,6 +59,8 @@ export class TreeService {
                 : variable.name;
             this.addVariable(typeAndName, variable.kind);
         });
+        // Diagrams in the old format must not keep their unsplit variables
+        newFormula.javaVariables = this._variables;
         if (newFormula.renamings) {
             newFormula.renamings.forEach((renaming) => {
                 this.addRenaming(renaming.type, renaming.function, renaming.newName);
@@ -144,7 +146,7 @@ export class TreeService {
 
     public addVariable(typeAndName: string, kind: JavaVariableKind): boolean {
         const sizeBeforeAdd = this._variables.length;
-        const newVariable = new JavaVariable(typeAndName, kind);
+        const newVariable = JavaVariable.fromDeclaration(typeAndName, kind);
 
         let isDuplicate: boolean = false;
         this._variables.forEach((val) => {
