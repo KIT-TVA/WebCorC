@@ -73,19 +73,23 @@
     },
     "javaVariables": [
         {
-            "name": "int OVERDRAFT_LIMIT",
+            "type": "int",
+            "name": "OVERDRAFT_LIMIT",
             "kind": "LOCAL"
         },
         {
-            "name": "int newBalance",
+            "type": "int",
+            "name": "newBalance",
             "kind": "LOCAL"
         },
         {
-            "name": "int x",
+            "type": "int",
+            "name": "x",
             "kind": "LOCAL"
         },
         {
-            "name": "int balance",
+            "type": "int",
+            "name": "balance",
             "kind": "LOCAL"
         }
     ],
