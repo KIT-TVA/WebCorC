@@ -14,7 +14,8 @@
     },
     "javaVariables": [
         {
-            "name": "int i",
+            "type": "int",
+            "name": "i",
             "kind": "LOCAL"
         }
     ],
