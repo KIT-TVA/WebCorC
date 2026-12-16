@@ -107,7 +107,7 @@ public abstract class Lexer {
             default -> {
                 advanceSteps = 0;
                 if (isNumeric(peek())) {
-                    yield lexIntLiteral();
+                    yield lexNumberLiteral();
                 }
 
                 if (isIdentifierChar(peek())) {
@@ -171,12 +171,26 @@ public abstract class Lexer {
         return new Identifier(name, pos);
     }
 
-    protected Token lexIntLiteral() {
+    protected Token lexNumberLiteral() {
         int offset = 1;
 
         while (hasMore(offset) && isNumeric(peek(offset))) {
             offset++;
         }
+
+        // parsing literals for float and double too
+        if (hasMore(offset + 1) && peek(offset) == '.' && isNumeric(peek(offset + 1))) {
+            offset += 2;
+
+            while (hasMore(offset) && isNumeric(peek(offset))) {
+                offset++;
+            }
+
+            if (hasMore(offset) && (peek(offset) == 'f' || peek(offset) == 'd')) {
+                offset++;
+            }
+        }
+
         Token result = new NumberLiteral(this.source.substring(this.pos, this.pos + offset), pos);
 
         advance(offset);

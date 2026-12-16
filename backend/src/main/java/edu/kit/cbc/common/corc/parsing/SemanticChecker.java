@@ -17,6 +17,8 @@ import edu.kit.cbc.common.corc.parsing.parser.ast.ArrayAcessTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.BinaryOperationTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.CallTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.ClassCallTree;
+import edu.kit.cbc.common.corc.parsing.parser.ast.DoubleLiteralTree;
+import edu.kit.cbc.common.corc.parsing.parser.ast.FloatLiteralTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.IdentTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.LengthTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.Tree;
@@ -186,6 +188,8 @@ public class SemanticChecker {
                 }
             }
             case OldTree old -> checkTree(old.variable(), scope);
+            case FloatLiteralTree ignored -> throw new SemanticException("Float literals are not supported");
+            case DoubleLiteralTree ignored -> throw new SemanticException("Double literals are not supported");
             default -> {
             }
         }
