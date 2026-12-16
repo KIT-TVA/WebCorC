@@ -54,6 +54,12 @@ describe("checkJmlSyntax", () => {
       "a\n&& b",
       "\t a  ==  b \r\n",
       "_a1 == B_2",
+      "a == 0.1 - b",
+      "x == 1.5",
+      "x >= 0.0 && x < 2147483647.5",
+      "x == 0x1F",
+      "0XfF == a",
+      "a == 0x7FFFFFFF",
     ];
 
     for (const condition of otherValidConditions) {
@@ -298,6 +304,27 @@ describe("checkJmlSyntax", () => {
         start: 23,
         end: 23,
         message: "Unexpected end of condition, expected ')'",
+      },
+      {
+        condition: "a == 1.",
+        start: 6,
+        end: 7,
+        message:
+          "Unexpected '.', expected an operator or the end of the condition",
+      },
+
+      {
+        condition: "i == 0x80000000",
+        start: 5,
+        end: 15,
+        message: "Number '0x80000000' is too large, the maximum is 2147483647",
+      },
+      {
+        condition: "i == 0x",
+        start: 6,
+        end: 7,
+        message:
+          "Unexpected 'x', expected an operator or the end of the condition",
       },
       {
         condition: "i == 2147483648",

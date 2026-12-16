@@ -20,6 +20,11 @@
             class="cursor-pointer pi pi-minus"
           ></p-inputicon>
         </p-icon-field>
+        @if (variableForm.get("name")?.hasError("declaration")) {
+          <mat-hint class="text-red-700">
+            Enter a type and a name separated by a space, e.g. int x
+          </mat-hint>
+        }
       </ng-container>
     </ng-container>
   }
@@ -42,7 +47,11 @@
       class="cursor-pointer pi pi-plus"
     ></p-inputicon>
   </p-icon-field>
-  @if (dirtyState) {
+  @if (newVariableRejected) {
+    <mat-hint class="text-red-700">
+      Enter a type and a name separated by a space, e.g. int x
+    </mat-hint>
+  } @else if (dirtyState) {
     <mat-hint class="text-red-700">
       Press enter or click the plus to add the variable
     </mat-hint>

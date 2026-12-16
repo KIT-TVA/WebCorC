@@ -16,6 +16,7 @@ import { ConsoleService } from "../../console/console.service";
 import { ProjectService } from "../../project/project.service";
 import { CbcFormulaMapperService } from "../../project/mapper/cbc-formula-mapper.service";
 import { WebSocketService } from "./websocket";
+import { PredicateService } from "../../predicates/predicate.service";
 import { ApiDiagramFile, ApiDirectory, LocalDiagramFile, LocalDirectory } from "../../project/types/api-elements";
 import { AbstractStatementNode } from "../../../types/statements/nodes/abstract-statement-node";
 import { TreeService } from "../tree.service";
@@ -36,6 +37,7 @@ export class NetworkJobService {
   private readonly consoleService = inject(ConsoleService);
   private readonly projectService = inject(ProjectService);
   private readonly treeService = inject(TreeService);
+  private readonly predicateService = inject(PredicateService);
 
   private static readonly verifyPath = "/editor/verify";
   private static readonly verifyWebSocketPath = "/ws/verify/";
@@ -65,13 +67,17 @@ export class NetworkJobService {
       params = params.set("projectId", projectId);
     }
 
+    const content = root
+      ? new ApiDiagramFile("", this.mapper.exportFormula(root), "file").content
+      : undefined;
+    if (content) {
+      content.predicates = this.predicateService.getPredicates();
+    }
+
     this.http
       .post<string>(
         environment.apiUrl + NetworkJobService.verifyPath,
-        root
-          ? new ApiDiagramFile("", this.mapper.exportFormula(root), "file")
-              .content
-          : undefined,
+        content,
         {
           params: params,
         },
@@ -133,13 +139,18 @@ export class NetworkJobService {
       params = params.set("projectId", projectId);
     }
 
+    const content = formula
+      ? new ApiDiagramFile("", this.mapper.exportFormula(formula), "file")
+          .content
+      : undefined;
+    if (content) {
+      content.predicates = this.predicateService.getPredicates();
+    }
+
     this.http
       .post<string>(
         environment.apiUrl + NetworkJobService.verifyPath,
-        formula
-          ? new ApiDiagramFile("", this.mapper.exportFormula(formula), "file")
-              .content
-          : undefined,
+        content,
         {
           params: params,
         },
