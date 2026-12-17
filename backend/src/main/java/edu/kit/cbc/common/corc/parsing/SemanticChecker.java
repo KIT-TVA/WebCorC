@@ -42,14 +42,28 @@ public class SemanticChecker {
 
         JavaFileChecker fileChecker = new JavaFileChecker(projectId, filesController);
         scope = scope.mergedWith(fileChecker.checkFiles());
+        
+        List<Predicate> predicates = SemanticChecker.checkPredicates(formula);
 
         if (formula.getGlobalConditions() != null) {
             for (Condition condition : formula.getGlobalConditions()) {
-                checkCondition(condition, scope, formula.getPredicates());
+                checkCondition(condition, scope, predicates);
             }
         }
 
-        SemanticChecker.checkStatement(formula.getStatement(), scope, formula.getPredicates());
+        SemanticChecker.checkStatement(formula.getStatement(), scope, predicates);
+    }
+    
+    private static List<Predicate> checkPredicates(CbCFormula formula) throws SemanticException {
+        List<Predicate> predicates = formula.getPredicates();
+
+        for (Predicate predicate : predicates) {
+            if (predicate.getArgumentCount() <= 0) {
+                throw new SemanticException("The Predicate " + predicate.getName() + " has not enough Arguments");
+            }
+        }
+        
+        return predicates;
     }
 
     private static Scope checkVariables(CbCFormula formula) {
