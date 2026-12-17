@@ -28,13 +28,13 @@ public class VerificationJob extends Thread {
 
     @Getter private String log;
     @Getter private boolean hasResult = false;
-    private HashSet<Function<String, Boolean>> listeners;
+    private final HashSet<Function<String, Boolean>> listeners;
 
-    private ProofContext.ProofContextBuilder context;
-    private Optional<String> projectId;
-    @Getter private CbCFormula formula;
-    private FilesController filesController;
-    private Runnable onFinished;
+    private final ProofContext.ProofContextBuilder context;
+    private final Optional<String> projectId;
+    @Getter private final CbCFormula formula;
+    private final FilesController filesController;
+    private final Runnable onFinished;
 
     private static final Logger LOGGER = Logger.getGlobal();
 
@@ -80,66 +80,90 @@ public class VerificationJob extends Thread {
         boolean proven = this.prove();
         formula.setProven(proven);
 
-        Path proofFolder = context.build().getProofFolder();
         if (projectId.isPresent()) {
-            try {
-                List<Path> proofFiles;
-                proofFiles = Files.find(proofFolder, 10, (path, attributes) -> {
-                    String pathStr = path.toString();
-                    return pathStr.endsWith(".key") || pathStr.endsWith(".proof");
-                }).toList();
-
-                List<Path> includeFiles = context.build().getIncludeFiles();
-                Set<String> includeFileNames = new HashSet<>();
-                if (includeFiles != null) {
-                    includeFiles.forEach(file -> includeFileNames.add(file.getFileName().toString()));
-                }
-
-                for (Path projectFile : proofFiles) {
-                    String fileName = projectFile.getFileName().toString();
-                    Path relativePath = proofFolder.relativize(projectFile);
-                    String folderName;
-                    if (!includeFileNames.contains(fileName) && relativePath.getNameCount() > 1) {
-                        // Proof files are written to <proofFolder>/<Type>_<Name>/<tmp>/, see KeYProof.
-                        folderName = relativePath.getName(0).toString();
-                    } else {
-                        // Include files (e.g. generatedPredicates.key) are copied next to every proof;
-                        // they get their own folder named after the file. Strip the extension first so
-                        // they don't end up in a folder named "<name>.key".
-                        int extensionStart = fileName.lastIndexOf('.');
-                        String baseName = extensionStart > 0 ? fileName.substring(0, extensionStart) : fileName;
-                        folderName = baseName.split("_")[0];
-                    }
-                    Path uploadPath = Path.of("proofs/" + folderName + "/");
-                    uploadPath = uploadPath.resolve(fileName);
-                    filesController.uploadBytes(Files.readAllBytes(projectFile), projectId.get(), uploadPath);
-                }
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
+            uploadProofFiles();
+            deleteTemporarySourceDirectories();
         }
+        deleteTemporaryProofFolder();
 
+        reportResult(proven);
+        keepResultAvailableForOneHour();
+        onFinished.run();
+    }
+
+    private void uploadProofFiles() {
+        Path proofFolder = context.build().getProofFolder();
         try {
-            FileUtil.deleteDirectory(proofFolder);
+            List<Path> proofFiles = findGeneratedProofFiles(proofFolder);
+            Set<String> includeFileNames = collectIncludeFileNames();
+            for (Path proofFile : proofFiles) {
+                uploadProofFile(proofFile, proofFolder, includeFileNames);
+            }
         } catch (IOException e) {
             e.printStackTrace();
         }
+    }
 
-        if (projectId.isPresent()) {
-            Consumer<Path> delete = (p) -> {
-                try {
-                    FileUtil.deleteDirectory(p.getParent());
-                } catch (IOException e) {
-                    e.printStackTrace();
-                }
-            };
-            context.build().getIncludeFiles().stream().findFirst().ifPresent(delete);
-            context.build().getJavaSrcFiles().stream().findFirst().ifPresent(delete);
-            context.build().getExistingProofFiles().stream().findFirst().ifPresent(existingKeyFile -> {
-                delete.accept(existingKeyFile.getParent());
-            });
+    private List<Path> findGeneratedProofFiles(Path proofFolder) throws IOException {
+        return Files.find(proofFolder, 10, (path, attributes) -> {
+            String pathString = path.toString();
+            return pathString.endsWith(".key") || pathString.endsWith(".proof");
+        }).toList();
+    }
+
+    private Set<String> collectIncludeFileNames() {
+        Set<String> includeFileNames = new HashSet<>();
+        List<Path> includeFiles = context.build().getIncludeFiles();
+        if (includeFiles != null) {
+            includeFiles.forEach(file -> includeFileNames.add(file.getFileName().toString()));
         }
+        return includeFileNames;
+    }
 
+    private void uploadProofFile(Path proofFile, Path proofFolder, Set<String> includeFileNames) throws IOException {
+        String fileName = proofFile.getFileName().toString();
+        String folderName = determineTargetFolderName(proofFile, proofFolder, fileName, includeFileNames);
+        Path uploadPath = Path.of("proofs/" + folderName + "/").resolve(fileName);
+        filesController.uploadBytes(Files.readAllBytes(proofFile), projectId.get(), uploadPath);
+    }
+
+    private String determineTargetFolderName(Path proofFile, Path proofFolder, String fileName, Set<String> includeFileNames) {
+        Path relativePath = proofFolder.relativize(proofFile);
+        if (!includeFileNames.contains(fileName) && relativePath.getNameCount() > 1) {
+            // Proof files are written to <proofFolder>/<Type>_<Name>/<tmp>/, see KeYProof.
+            return relativePath.getName(0).toString();
+        }
+        // Include files (e.g. generatedPredicates.key) are copied next to every proof;
+        // they get their own folder named after the file. Strip the extension first so
+        // they don't end up in a folder named "<name>.key".
+        int extensionStart = fileName.lastIndexOf('.');
+        String baseName = extensionStart > 0 ? fileName.substring(0, extensionStart) : fileName;
+        return baseName.split("_")[0];
+    }
+
+    private void deleteTemporaryProofFolder() {
+        deleteDirectory(context.build().getProofFolder());
+    }
+
+    private void deleteTemporarySourceDirectories() {
+        deleteParentOfFirst(context.build().getIncludeFiles());
+        deleteParentOfFirst(context.build().getJavaSrcFiles());
+        deleteParentOfFirst(context.build().getExistingProofFiles());
+    }
+
+    private void deleteParentOfFirst(List<Path> files) {
+        files.stream().findFirst().ifPresent(file -> deleteDirectory(file.getParent()));
+    }
+
+    private void deleteDirectory(Path directory) {
+        try {
+            FileUtil.deleteDirectory(directory);
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void reportResult(boolean proven) {
         hasResult = true;
         log("verification complete");
         if (proven) {
@@ -147,15 +171,15 @@ public class VerificationJob extends Thread {
         } else {
             log("WebCorC was unable to prove all of your statements. See the log for further information...");
         }
+    }
 
+    private void keepResultAvailableForOneHour() {
         //Keep job output and result available for some time before it is deleted
         try {
             Thread.sleep(Duration.ofMinutes(60));
         } catch (InterruptedException e) {
             e.printStackTrace();
         }
-
-        onFinished.run();
     }
 
     /**
