@@ -27,7 +27,7 @@ public final class KeYProofGenerator {
         KeYProofBuilder proofBuilder = this.generateBasicProof(parent);
 
         List<JavaVariable> javaVariables = new ArrayList<>(this.proofContext.getCbCFormula().getJavaVariables());
-        javaVariables.add(new JavaVariable("int variant", JavaVariableKind.LOCAL));
+        javaVariables.add(new JavaVariable("int", "variant", JavaVariableKind.LOCAL));
         proofBuilder.programVariables(new ArrayList<>(filterProgramVariables(javaVariables)));
 
         proofBuilder.preCondition(Condition.fromListToConditionAnd(List.of(invariant, guard)));
@@ -95,6 +95,7 @@ public final class KeYProofGenerator {
         proofBuilder.additionalAssignments(new ArrayList<>());
 
         proofBuilder.statementName(statement.getName());
+        proofBuilder.folderName(statement.proofFolderName());
 
         List<Condition> renamedGlobalConditions = globalConditions.stream()
             .map(cond -> cond.rename(renamings)).toList();

@@ -13,17 +13,20 @@ import lombok.Setter;
 @NoArgsConstructor
 @Serdeable
 public class JavaVariable implements Generatable {
+    private static final String TYPE_AND_NAME_SEPARATOR = " ";
+
+    private String type;
     private String name;
     private JavaVariableKind kind;
 
     @Override
     public String toString() {
-        return this.name + ";";
+        return this.type + TYPE_AND_NAME_SEPARATOR + this.name + ";";
     }
 
     @Override
     public String generateCode() {
-        return this.name + ";";
+        return this.type + TYPE_AND_NAME_SEPARATOR + this.name + ";";
     }
 
     @Override

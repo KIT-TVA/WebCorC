@@ -14,8 +14,10 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.logging.Level;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
 import lombok.Getter;
@@ -75,7 +77,7 @@ public class VerificationJob extends Thread {
 
     public void run() {
         log("verification started");
-        boolean proven = formula.getStatement().prove(context.build());
+        boolean proven = this.prove();
         formula.setProven(proven);
 
         Path proofFolder = context.build().getProofFolder();
@@ -87,15 +89,29 @@ public class VerificationJob extends Thread {
                     return pathStr.endsWith(".key") || pathStr.endsWith(".proof");
                 }).toList();
 
+                List<Path> includeFiles = context.build().getIncludeFiles();
+                Set<String> includeFileNames = new HashSet<>();
+                if (includeFiles != null) {
+                    includeFiles.forEach(file -> includeFileNames.add(file.getFileName().toString()));
+                }
+
                 for (Path projectFile : proofFiles) {
-                    // Strip the extension first so files without "_<n>" (e.g. copied include files
-                    // like generatedPredicates.key) don't end up in a folder named "<name>.key".
                     String fileName = projectFile.getFileName().toString();
-                    int extensionStart = fileName.lastIndexOf('.');
-                    String baseName = extensionStart > 0 ? fileName.substring(0, extensionStart) : fileName;
-                    String statementName = baseName.split("_")[0];
-                    Path uploadPath = Path.of("proofs/" + statementName + "/");
-                    uploadPath = uploadPath.resolve(projectFile.getFileName().toString());
+                    Path relativePath = proofFolder.relativize(projectFile);
+                    String folderName;
+                    if (!includeFileNames.contains(fileName) && relativePath.getNameCount() > 1) {
+                        // Proof files are written to <proofFolder>/<Type>_<Name>/<tmp>/, see KeYProof.
+                        folderName = relativePath.getName(0).toString();
+                    } else {
+                        // Include files (e.g. generatedPredicates.key) are copied next to every proof;
+                        // they get their own folder named after the file. Strip the extension first so
+                        // they don't end up in a folder named "<name>.key".
+                        int extensionStart = fileName.lastIndexOf('.');
+                        String baseName = extensionStart > 0 ? fileName.substring(0, extensionStart) : fileName;
+                        folderName = baseName.split("_")[0];
+                    }
+                    Path uploadPath = Path.of("proofs/" + folderName + "/");
+                    uploadPath = uploadPath.resolve(fileName);
                     filesController.uploadBytes(Files.readAllBytes(projectFile), projectId.get(), uploadPath);
                 }
             } catch (IOException e) {
@@ -140,6 +156,27 @@ public class VerificationJob extends Thread {
         }
 
         onFinished.run();
+    }
+
+    /**
+     * Proves the formula. A missing root statement (an empty program) counts as unproven, and an
+     * unexpected exception is logged and counts as unproven too, so the job always completes and
+     * reports a result instead of leaving the client waiting.
+     *
+     * @return whether the formula is proven
+     */
+    private boolean prove() {
+        if (formula.getStatement() == null) {
+            log("ERROR: The program has no statement yet, so there is nothing to prove!");
+            return false;
+        }
+        try {
+            return formula.getStatement().prove(context.build());
+        } catch (RuntimeException e) {
+            LOGGER.log(Level.SEVERE, "Verification failed with an unexpected error", e);
+            log("ERROR: Verification failed with an unexpected error: " + e);
+            return false;
+        }
     }
 
     public void addListener(Function<String, Boolean> listener) {

@@ -29,8 +29,6 @@ import lombok.Builder;
 @Serdeable
 public class KeYProof {
 
-    // Included files are copied next to the generated .key file (see createProofFile),
-    // so they are referenced by file name only instead of a fragile "../../.." + absolute path.
     private static final String INCLUDE_FILES = "\\include  \"%s\";\n";
     private static final String INCLUDE_JAVA_DIRECTORIES = "\\javaSource  \"../../..%s\";\n";
     private static final String KEY_HEADER = """
@@ -61,6 +59,8 @@ public class KeYProof {
     private final Condition preCondition;
     private final Condition postCondition;
     private final String statementName;
+    // Folder (below the proof folder) the proof files of the statement are written to, e.g. "Rep_Loop".
+    private final String folderName;
     private final String programStatement;
     private final List<JavaVariable> programVariables;
     private final List<Condition> globalConditions;
@@ -80,7 +80,8 @@ public class KeYProof {
     }
 
     private File createProofFile() throws IOException {
-        Path tmpDir = Files.createTempDirectory(proofFolder, statementName);
+        Path statementFolder = Files.createDirectories(proofFolder.resolve(folderName));
+        Path tmpDir = Files.createTempDirectory(statementFolder, statementName);
         this.includedFiles.forEach(file -> {
             try {
                 Files.copy(file, tmpDir.resolve(file.getFileName()));
@@ -169,15 +170,14 @@ public class KeYProof {
         if (tree instanceof OldTree(IdentTree variable)) {
             String varName = variable.name();
             String oldVarName = varName + "_oldVal";
-            String javaVar = variables.stream()
-                .map(JavaVariable::getName)
-                .filter(name -> name.endsWith(" " + varName))
+            JavaVariable javaVar = variables.stream()
+                .filter(it -> it.getName().equals(varName))
                 .findFirst()
-                .map(name -> name.substring(0, name.length() - varName.length()) + oldVarName)
-                .orElse("int " + oldVarName);
-            if (variables.stream().noneMatch(var -> var.getName().equals(javaVar))) {  
+                .map(it -> new JavaVariable(it.getType(), oldVarName, it.getKind()))
+                .orElse(new JavaVariable("int", oldVarName, JavaVariableKind.GLOBAL));
+            if (variables.stream().noneMatch(var -> var.getName().equals(javaVar.getName()))) {
                 assignments.add(new Assignment(oldVarName, varName));
-                variables.add(new JavaVariable(javaVar, JavaVariableKind.LOCAL));
+                variables.add(javaVar);
             }
         } else if (tree instanceof BinaryOperationTree binOp) {
             this.extractOldVariables(binOp.lhs(), assignments, variables);

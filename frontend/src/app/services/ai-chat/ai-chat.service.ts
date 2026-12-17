@@ -201,19 +201,11 @@ Rules:
 Now solve this synthesis task JSON:`;
 
     const payload = {
-      variables: variables.map((v) => {
-        const declaration = (v.name || "").trim();
-        const parts = declaration.split(/\s+/);
-        const parsedName =
-          parts.length > 1 ? parts[parts.length - 1] : declaration;
-        const parsedType =
-          parts.length > 1 ? parts.slice(0, -1).join(" ") : "unknown";
-        return {
-          name: parsedName,
-          modifiable: v.kind !== "GLOBAL",
-          type: parsedType,
-        };
-      }),
+      variables: variables.map((v) => ({
+        name: v.name,
+        modifiable: v.kind !== "GLOBAL",
+        type: v.type || "unknown",
+      })),
       pre_text: preText,
       post_text: postText,
       is_loop_update: isLoopUpdate,

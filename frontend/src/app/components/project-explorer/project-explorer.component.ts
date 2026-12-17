@@ -150,6 +150,18 @@ export class ProjectExplorerComponent {
     );
   }
 
+  /**
+   * The folder the backend stores the generated predicates proof files in
+   * (proofs/generatedPredicates). It is listed above the per-statement proof folders.
+   */
+  private isGeneratedPredicatesProofFolder(element: ProjectElement): boolean {
+    return (
+      element instanceof ProjectDirectory &&
+      element.name === "generatedPredicates" &&
+      element.parentPath.split("/").pop() === "proofs"
+    );
+  }
+
   protected isInRubbishBin(element: ProjectElement): boolean {
     // The rubbish bin is the special hidden directory at the root named ".rubbishBin".
     // Any element whose path is nested under that directory should be treated as
@@ -165,9 +177,13 @@ export class ProjectExplorerComponent {
     // Build nodes and inject a synthetic RenameProjectElement next to the element being renamed
     const nodes: TreeNode<ProjectElement>[] = [];
 
-    // Directories first, then files, each alphabetically; the rubbish bin always goes last.
+    // Directories first, then files, each alphabetically; the rubbish bin always goes last
+    // and proofs/generatedPredicates always goes first.
     // Sort a copy so the project model's order is left untouched.
     const sorted = [...content].sort((a, b) => {
+      const aPinned = this.isGeneratedPredicatesProofFolder(a);
+      const bPinned = this.isGeneratedPredicatesProofFolder(b);
+      if (aPinned !== bPinned) return aPinned ? -1 : 1;
       const aBin = this.isRubbishBin(a, content);
       const bBin = this.isRubbishBin(b, content);
       if (aBin !== bBin) return aBin ? 1 : -1;

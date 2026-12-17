@@ -4,6 +4,11 @@ import edu.kit.cbc.common.corc.proof.ProofContext;
 
 public class ReturnStatement extends AbstractStatement {
 
+    @Override
+    public String typeAbbreviation() {
+        return "Ret";
+    }
+
     private String returnStatement;
 
     @Override

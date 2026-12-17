@@ -77,7 +77,7 @@ export class CbcFormulaMapperService {
       }
     } else {
       rootStatement = new RootStatement(
-        "rootNode",
+        RootStatement.NAME,
         formula.preCondition ?? statement?.preCondition,
         formula.postCondition ?? statement?.postCondition,
         statement,
@@ -153,7 +153,7 @@ export class CbcFormulaMapperService {
 
   private importRootStatement(statement: IRootStatement): RootStatement {
     const newStatement = new RootStatement(
-      statement.name,
+      RootStatement.NAME,
       statement.preCondition,
       statement.postCondition,
       this.importStatement(statement.statement),

@@ -13,14 +13,19 @@ import lombok.Setter;
 @NoArgsConstructor
 public class CompositionStatement extends AbstractStatement {
 
+    @Override
+    public String typeAbbreviation() {
+        return "Seq";
+    }
+
     private AbstractStatement firstStatement;
     private AbstractStatement secondStatement;
     private Condition intermediateCondition;
 
     @Override
     public boolean prove(ProofContext proofContext) {
-        boolean firstProve = firstStatement.prove(proofContext);
-        boolean secondProve = secondStatement.prove(proofContext);
+        boolean firstProve = this.proveChild(firstStatement, "first statement", proofContext);
+        boolean secondProve = this.proveChild(secondStatement, "second statement", proofContext);
 
         if (!firstProve) {
             proofContext.getLogger().accept("ERROR: The statement " + this.getName() + " could not be proven due to it's first "
@@ -38,12 +43,17 @@ public class CompositionStatement extends AbstractStatement {
     }
 
     @Override
+    public boolean hasUnrefinedParts() {
+        return isUnrefined(firstStatement) || isUnrefined(secondStatement);
+    }
+
+    @Override
     public String generateCode() {
-        return firstStatement.generateCode() + "\n" +  secondStatement.generateCode();
+        return childCode(firstStatement) + "\n" +  childCode(secondStatement);
     }
 
     @Override
     public String generateCodeForProof() {
-        return firstStatement.generateCodeForProof() + "\n" +  secondStatement.generateCodeForProof();
+        return childCodeForProof(firstStatement) + "\n" +  childCodeForProof(secondStatement);
     }
 }

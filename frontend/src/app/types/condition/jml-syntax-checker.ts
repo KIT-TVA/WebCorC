@@ -82,6 +82,10 @@ function isDigit(c: string): boolean {
   return /^[0-9]$/.test(c);
 }
 
+function isHexDigit(c: string): boolean {
+  return /^[0-9A-Fa-f]$/.test(c);
+}
+
 function tokenize(source: string): Token[] {
   const tokens: Token[] = [];
   let pos = 0;
@@ -137,8 +141,21 @@ function tokenize(source: string): Token[] {
         );
       }
       push("operator", afterNext === ">" ? "==>" : "==");
+    } else if (
+      c === "0" &&
+      (next === "x" || next === "X") &&
+      isHexDigit(afterNext ?? "")
+    ) {
+      push("number", "0" + next + readWhile(pos + 2, isHexDigit));
     } else if (isDigit(c)) {
-      push("number", readWhile(pos, isDigit));
+      const integerPart = readWhile(pos, isDigit);
+      const dotPos = pos + integerPart.length;
+      const hasFraction =
+        source[dotPos] === "." && isDigit(source[dotPos + 1] ?? "");
+      const number = hasFraction
+        ? integerPart + "." + readWhile(dotPos + 1, isDigit)
+        : integerPart;
+      push("number", number);
     } else if (isIdentifierChar(c)) {
       const name = readWhile(pos, isIdentifierChar);
       push(KEYWORDS.includes(name) ? "keyword" : "identifier", name);
@@ -251,7 +268,10 @@ class ConditionSyntaxParser {
     }
 
     if (token.kind === "number") {
-      if (Number(token.value) > MAX_INT_LITERAL) {
+      if (
+        !token.value.includes(".") &&
+        Number(token.value) > MAX_INT_LITERAL
+      ) {
         throw this.errorAt(
           token,
           `Number ${quote(token.value)} is too large, the maximum is ${MAX_INT_LITERAL}`,

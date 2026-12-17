@@ -1,84 +1,129 @@
 package edu.kit.cbc.common.corc.parsing.java;
 
 import edu.kit.cbc.common.corc.cbcmodel.JavaVariable;
-import edu.kit.cbc.common.corc.cbcmodel.JavaVariableKind;
-import java.util.ArrayList;
+import edu.kit.cbc.common.corc.cbcmodel.Predicate;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 
 /**
- * This class holds all variables and Class Methods that can get called on a certain parsing.
+ * Immutable collection of all symbols (variables, classes with their methods,
+ * and JML predicates) that can be referenced at a certain point during parsing.
+ * Every modification returns a new Scope; instances are safely shareable.
  */
-public class Scope {
+public final class Scope {
     private final Set<JavaVariable> variables;
-    private List<JavaClass> classes;
+    private final Set<JavaClass> classes;
+    private final Set<Predicate> predicates;
 
-    public Scope() {
-        this.variables = new HashSet<>();
-        this.classes = new ArrayList<>();
+    private Scope(Set<JavaVariable> variables, Set<JavaClass> classes, Set<Predicate> predicates) {
+        this.variables  = Set.copyOf(variables);
+        this.classes    = Set.copyOf(classes);
+        this.predicates = Set.copyOf(predicates);
     }
 
-    /**
-     * Copy Constructor.
-     * @param scope other Scope to copy
-     */
-    public Scope(Scope scope) {
-        this.variables = new HashSet<>(scope.variables);
-        this.classes = new ArrayList<>(scope.classes);
+    public static Scope empty() {
+        return new Scope(Set.of(), Set.of(), Set.of());
     }
 
-    public void addVariable(JavaVariable variable) {
-        this.variables.add(variable);
-    }
-
-    public void addVariable(String variable) {
-        this.addVariable(new JavaVariable(variable, JavaVariableKind.GLOBAL));
-    }
-
-    public boolean containsVariable(String variable) {
-        //TODO: The contains is a major bug potention for example "i" is contained in "index" needs to be cleaned up with the rewrite of JavaVariable
-        return this.variables.stream().anyMatch(it ->
-            it.getName().contains(variable)
+    public Scope withVariable(JavaVariable variable) {
+        Set<JavaVariable> variables = new HashSet<>(this.variables);
+        variables.add(variable);
+        return new Scope(
+            variables,
+            this.classes,
+            this.predicates
         );
     }
 
-    public void addClass(JavaClass javaClass) {
-        this.classes.add(javaClass);
+    public Scope withVariables(List<JavaVariable> newVariables) {
+        Set<JavaVariable> variables = new HashSet<>(this.variables);
+        variables.addAll(newVariables);
+
+        return new Scope(
+            variables,
+            this.classes,
+            this.predicates
+        );
+    }
+
+    public Scope withClasses(List<JavaClass> javaClasses) {
+        Set<JavaClass> classes = new HashSet<>(this.classes);
+        classes.addAll(javaClasses);
+
+        return new Scope(
+            this.variables,
+            classes,
+            this.predicates
+        );
+    }
+
+    public Scope withPredicates(List<Predicate> newPredicates) {
+        Set<Predicate> predicates = new HashSet<>(this.predicates);
+        predicates.addAll(newPredicates);
+
+        return new Scope(
+            this.variables,
+            this.classes,
+            predicates
+        );
+    }
+
+    public Scope mergedWith(Scope other) {
+        return new Scope(
+            union(this.variables, other.variables),
+            union(this.classes, other.classes),
+            union(this.predicates, other.predicates)
+        );
+    }
+
+    public Scope withRetainedClasses(String... classNames) {
+        List<String> classNameList = Arrays.asList(classNames);
+        return new Scope(
+            this.variables,
+            this.classes.stream().filter(it ->
+                classNameList.contains(it.name())
+            ).collect(Collectors.toSet()),
+            this.predicates
+        );
+    }
+
+    public boolean containsVariableWithName(String name) {
+        return variables.stream().anyMatch(variable ->
+            variable.getName().equals(name)
+        );
     }
 
     public boolean containsClass(String className) {
-        return this.classes.stream().anyMatch(it ->
-            it.name().equals(className)
+        return classes.stream().anyMatch(currentClass ->
+            currentClass.name().equals(className)
         );
     }
 
-    /**
-     * All classes that are not equal to the specified classNames get removed.
-     * @param classNames The names of classes that should stay
-     */
-    public void filterClasses(String... classNames) {
-        List<String> classNamesList = Arrays.asList(classNames);
-        this.classes = this.classes.stream().filter(it ->
-            classNamesList.contains(it.name())
-        ).toList();
-    }
-
-    public boolean containsMethod(String methodName) {
-        return this.classes.stream().map(JavaClass::methods).anyMatch(it ->
-            it.stream().anyMatch(currentMethod ->
-                currentMethod.name().equals(methodName)
-            )
+    public boolean containsMethod(String methodName, int argumentCount) {
+        return classes.stream().flatMap(currentClass ->
+                currentClass.methods().stream()
+            ).anyMatch(method ->
+            method.name().equals(methodName)
+            && method.parameter().size() == argumentCount
         );
     }
 
-    public void merge(Scope otherScope) {
-        this.variables.addAll(otherScope.variables);
-        otherScope.classes.forEach(this::addClass);
+    public boolean containsPredicate(String name, int argumentCount) {
+        return predicates.stream().anyMatch(predicate ->
+            name.equals(predicate.getName()) && predicate.getArgumentCount() == argumentCount
+        );
     }
 
-    public void addAllVariables(Set<String> variables) {
-        variables.forEach(this::addVariable);
+    public boolean containsMethodOrPredicate(String name, int argumentCount) {
+        return containsMethod(name, argumentCount) || containsPredicate(name, argumentCount);
+    }
+
+    private static <T> Set<T> union(Set<T> a, Set<T> b) {
+        Set<T> copy = new HashSet<>(a);
+        copy.addAll(b);
+        return copy;
     }
 }

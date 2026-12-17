@@ -5,50 +5,53 @@ import edu.kit.cbc.common.corc.parsing.condition.ConditionPrinter;
 import edu.kit.cbc.common.corc.proof.KeYProof;
 import edu.kit.cbc.common.corc.proof.KeYProofGenerator;
 import edu.kit.cbc.common.corc.proof.ProofContext;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.Getter;
 import lombok.Setter;
 
 @Getter
 @Setter
 public class SelectionStatement extends AbstractStatement {
+
+    @Override
+    public String typeAbbreviation() {
+        return "Sel";
+    }
+
     private List<Condition> guards;
     private List<AbstractStatement> commands;
     private boolean isPreProven;
 
     @Override
     public boolean prove(ProofContext proofContext) {
-        /*First Step: Prove that all commands are correct*/
-        Map<AbstractStatement, Boolean> cmdProofs = commands.stream()
-            .collect(Collectors.toMap(
-                stmt -> stmt,
-                stmt -> stmt.prove(proofContext)
-            ));
+        /*First Step: Prove that all commands are correct. Unrefined commands count as unproven.*/
+        List<String> failedCommands = new ArrayList<>();
+        for (int i = 0; i < this.commands.size(); i++) {
+            AbstractStatement command = this.commands.get(i);
+            if (!this.proveChild(command, "command " + (i + 1), proofContext)) {
+                failedCommands.add(command == null ? "command " + (i + 1) + " (unrefined)" : command.getName());
+            }
+        }
 
-        if (cmdProofs.containsValue(Boolean.FALSE)) {
-            //Find statement that produces the problem
-            Set<AbstractStatement> failedProofs = cmdProofs.entrySet().stream()
-                .filter(entry -> !entry.getValue())
-                .map(Map.Entry::getKey)
-                .collect(Collectors.toSet());
-
+        if (!failedCommands.isEmpty()) {
             proofContext.getLogger().accept(
                 "ERROR: The proof of selection statement \"" + this.getName() + "\" failed, because of the following "
-                    + "commands not being proven: ");
-            failedProofs.forEach(stmt -> System.out.format("-%s%n", stmt.getName()));
-
-            this.setProven(false);
-            return false;
+                    + "commands not being proven: " + String.join(", ", failedCommands));
         }
 
-        /*Second Step: Prove that the precondition implies one of the guards*/
-        if (this.isPreProven()) {
-            return true;
+        /*Second Step: Prove that the precondition implies one of the guards. This does not depend on the
+         * commands, so it also runs when some of them are unproven or unrefined.*/
+        if (!this.isPreProven) {
+            this.isPreProven = this.provePreImpliesGuards(proofContext);
         }
 
+        this.isProven = failedCommands.isEmpty() && this.isPreProven;
+
+        return this.isProven;
+    }
+
+    private boolean provePreImpliesGuards(ProofContext proofContext) {
         List<Condition> renamedGuards = this.getGuards().stream()
             .map(guard -> guard.rename(proofContext.getCbCFormula().getRenamings()))
             .toList();
@@ -62,15 +65,18 @@ public class SelectionStatement extends AbstractStatement {
             this
         );
 
-        this.isPreProven = proof.execute();
+        boolean proven = proof.execute();
 
-        if (!this.isPreProven) {
+        if (!proven) {
             proofContext.getLogger().accept("ERROR: P => G | G | G could not be proven for statement \"" + this.getName() + "\"");
         }
 
-        this.isProven = this.isPreProven;
+        return proven;
+    }
 
-        return this.isProven;
+    @Override
+    public boolean hasUnrefinedParts() {
+        return this.commands.stream().anyMatch(AbstractStatement::isUnrefined);
     }
 
     @Override
@@ -85,7 +91,7 @@ public class SelectionStatement extends AbstractStatement {
             }
             ifBuilder.append(ConditionPrinter.print(this.guards.get(i).getParsedCondition()));
             ifBuilder.append(") {\n");
-            ifBuilder.append(this.commands.get(i).generateCode());
+            ifBuilder.append(childCode(this.commands.get(i)));
             ifBuilder.append("}\n");
         }
 
@@ -105,7 +111,7 @@ public class SelectionStatement extends AbstractStatement {
             }
             ifBuilder.append(ConditionPrinter.print(this.guards.get(i).getParsedCondition()));
             ifBuilder.append(") {\n");
-            ifBuilder.append(this.commands.get(i).generateCodeForProof());
+            ifBuilder.append(childCodeForProof(this.commands.get(i)));
             ifBuilder.append("}\n");
         }
 

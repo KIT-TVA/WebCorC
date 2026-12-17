@@ -60,12 +60,8 @@ public final class ProgramPrinter {
                 printTree(lhs);
                 print(")");
             }
-            case IdentTree(String identifier) -> {
-                print(identifier);
-            }
-            case IntLiteralTree(int value) -> {
-                print(String.valueOf(value));
-            }
+            case IdentTree(String identifier) -> print(identifier);
+            case IntLiteralTree(int value) -> print(String.valueOf(value));
             case CallTree(IdentTree name, List<Tree> params) -> {
                 printTree(name);
                 print("(");

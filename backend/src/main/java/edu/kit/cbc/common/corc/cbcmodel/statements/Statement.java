@@ -17,6 +17,11 @@ import lombok.Data;
 @Serdeable
 public class Statement extends AbstractStatement {
 
+    @Override
+    public String typeAbbreviation() {
+        return "Asgn";
+    }
+
     private String programStatement;
     @JsonIgnore
     private Tree programTree;

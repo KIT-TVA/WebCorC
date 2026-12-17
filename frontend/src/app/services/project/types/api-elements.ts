@@ -278,7 +278,7 @@ export class LocalDiagramFile extends LocalFile {
       rootStmt = api.content.statement as RootStatement;
     } else {
       rootStmt = new RootStatement(
-        "ROOT",
+        RootStatement.NAME,
         api.content.preCondition,
         api.content.postCondition,
         api.content.statement,

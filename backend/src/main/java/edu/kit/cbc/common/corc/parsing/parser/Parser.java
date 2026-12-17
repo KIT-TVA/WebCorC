@@ -14,6 +14,8 @@ import edu.kit.cbc.common.corc.parsing.parser.ast.ArrayAcessTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.BinaryOperationTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.CallTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.ClassCallTree;
+import edu.kit.cbc.common.corc.parsing.parser.ast.DoubleLiteralTree;
+import edu.kit.cbc.common.corc.parsing.parser.ast.FloatLiteralTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.IdentTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.IntLiteralTree;
 import edu.kit.cbc.common.corc.parsing.parser.ast.LengthTree;
@@ -174,9 +176,16 @@ public abstract class Parser {
                 this.tokenSource.consume();
                 yield new IdentTree(ident.identifier());
             }
-            case NumberLiteral(String value, var ignored) -> {
+            case NumberLiteral(String value, int ignored) -> {
                 this.tokenSource.consume();
-                yield new IntLiteralTree(Integer.parseInt(value));
+
+                if (value.endsWith("f")) {
+                    yield new FloatLiteralTree(Float.parseFloat(value));
+                } else if (value.contains(".")) {
+                    yield new DoubleLiteralTree(Double.parseDouble(value));
+                } else {
+                    yield new IntLiteralTree(Integer.parseInt(value));
+                }
             }
             default -> throw new ParseException("Unexpected factor: " + this.tokenSource.peek());
         };

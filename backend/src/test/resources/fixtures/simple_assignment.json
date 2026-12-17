@@ -14,11 +14,13 @@
     },
     "javaVariables": [
         {
-            "name": "int i",
+            "type": "int",
+            "name": "i",
             "kind": "LOCAL"
         }
     ],
     "globalConditions": [],
     "renamings": [],
-    "isProven": false
+    "isProven": false,
+    "predicates": []
 }
