@@ -18,6 +18,10 @@ services:
       - ./data/mongo/:/data/db
     restart: always
 
+   drawio-renderer:
+    image: jgraph/export-server:latest
+    restart: always
+
    webcorc-backend:
     image: ${BACKEND_IMAGE:-ghcr.io/kit-tva/webcorc-backend:latest}
     build:
@@ -32,6 +36,8 @@ services:
       rustfs:
         condition: service_started
       mongo:
+        condition: service_started
+      drawio-renderer:
         condition: service_started
     restart: always
 
