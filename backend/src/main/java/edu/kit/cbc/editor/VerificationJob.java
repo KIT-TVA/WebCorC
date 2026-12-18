@@ -2,6 +2,7 @@ package edu.kit.cbc.editor;
 
 import edu.kit.cbc.common.corc.FileUtil;
 import edu.kit.cbc.common.corc.cbcmodel.CbCFormula;
+import edu.kit.cbc.common.corc.proof.PredicateKeyGenerator;
 import edu.kit.cbc.common.corc.proof.ProofContext;
 import edu.kit.cbc.projects.files.controller.FilesController;
 import java.io.IOException;
@@ -31,6 +32,7 @@ public class VerificationJob extends Thread {
     private final HashSet<Function<String, Boolean>> listeners;
 
     private final ProofContext.ProofContextBuilder context;
+    private final PredicateKeyGenerator predicateKeyGenerator;
     private final Optional<String> projectId;
     @Getter private final CbCFormula formula;
     private final FilesController filesController;
@@ -45,6 +47,7 @@ public class VerificationJob extends Thread {
         this.formula = formula;
         this.filesController = filesController;
         this.onFinished = onFinished;
+        this.predicateKeyGenerator = new PredicateKeyGenerator(this.formula.getPredicates());
 
         Path proofFolder = Files.createTempDirectory(projectId.isPresent() ? "proof_" + projectId.get() : "proof");
 
@@ -58,9 +61,16 @@ public class VerificationJob extends Thread {
             .logger((msg) -> log(msg));
 
         if (projectId.isPresent()) {
-            List<Path> includeFiles = filesController.retrieveFiles(projectId.get(), ".key", "include");
+            List<Path> includeFiles = new ArrayList<>(
+                filesController.retrieveFiles(projectId.get(), ".key", "include")
+            );
             List<Path> javaSrcFiles = filesController.retrieveFiles(projectId.get(), ".java", "javaSrc");
             List<Path> existingKeyFiles = filesController.retrieveFiles(projectId.get(), ".key", "proofs");
+            includeFiles.add(this.predicateKeyGenerator.generateKeyPredicatesFile(existingKeyFiles));
+            //TODO: remove then generatedPreicates.key does not get send from frontend
+            includeFiles = includeFiles.stream().filter(it ->
+                !it.endsWith("generatedPredicates.key")
+            ).toList();
             List<Path> javaSrcDirectories = filesController.retrieveFileFolders(projectId.get(), ".java", "");
 
             LOGGER.info("Included KeY-Files: " + includeFiles);
@@ -176,7 +186,7 @@ public class VerificationJob extends Thread {
     private void keepResultAvailableForOneHour() {
         //Keep job output and result available for some time before it is deleted
         try {
-            Thread.sleep(Duration.ofMinutes(60));
+            Thread.sleep(Duration.ofHours(1));
         } catch (InterruptedException e) {
             e.printStackTrace();
         }

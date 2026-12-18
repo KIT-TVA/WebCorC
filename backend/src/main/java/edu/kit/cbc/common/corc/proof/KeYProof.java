@@ -1,6 +1,7 @@
 package edu.kit.cbc.common.corc.proof;
 
 import de.uka.ilkd.key.proof.Proof;
+import edu.kit.cbc.common.corc.FileUtil;
 import edu.kit.cbc.common.corc.KeYInteraction;
 import edu.kit.cbc.common.corc.cbcmodel.Assignment;
 import edu.kit.cbc.common.corc.cbcmodel.Condition;
@@ -90,21 +91,11 @@ public class KeYProof {
             }
         });
 
-        int currentProofNumber = 0;
-        Path keyFilePath = tmpDir.resolve(String.format("%s_%d.key", statementName, currentProofNumber));
-
-        while (isIllegalFilePath(keyFilePath)) {
-            keyFilePath = tmpDir.resolve(String.format("%s_%d.key", statementName, currentProofNumber++));
-        }
+        Path keyFilePath = FileUtil.createUniqueNumberedFile(tmpDir, statementName, ".key", this.existingProofFiles);
 
         Path keyFile = Files.createFile(keyFilePath);
         Files.write(keyFile, this.toString().getBytes());
         return keyFile.toFile();
-    }
-
-    private boolean isIllegalFilePath(Path keyFilePath) {
-        return Files.exists(keyFilePath) || this.existingProofFiles.stream().map(Path::getFileName)
-            .anyMatch(name -> name.equals(keyFilePath.getFileName()));
     }
 
     @Override
