@@ -18,7 +18,7 @@ import java.util.regex.Pattern;
  * {@code frontend/src/app/services/predicates/predicates-to-key.ts} so that
  * backend and frontend generate identical file content.
  */
-public final class PredicateKeyGenerator {
+public final class PredicateKeyGeneratorUtil {
 
     /** Base name of the generated KeY file. */
     private static final String GENERATED_PREDICATES_FILE_NAME = "generatedPredicates";
@@ -33,7 +33,7 @@ public final class PredicateKeyGenerator {
     private static final Pattern ARRAY_LENGTH_ACCESS_PATTERN =
         Pattern.compile("(^|\\s|;|\\()(\\w+)\\.length(?=\\s|;|\\+|-|\\)|$)");
 
-    private PredicateKeyGenerator() {
+    private PredicateKeyGeneratorUtil() {
 
     }
 
@@ -217,7 +217,7 @@ public final class PredicateKeyGenerator {
      */
     private static List<String> extractNamesFromSignatureTokens(List<String> signatureTokens) {
         return signatureTokens.stream()
-            .map(PredicateKeyGenerator::extractLastWord)
+            .map(PredicateKeyGeneratorUtil::extractLastWord)
             .toList();
     }
 
@@ -227,7 +227,7 @@ public final class PredicateKeyGenerator {
      */
     private static List<String> extractTypesFromSignatureTokens(List<String> signatureTokens) {
         return signatureTokens.stream()
-            .map(PredicateKeyGenerator::extractFirstWord)
+            .map(PredicateKeyGeneratorUtil::extractFirstWord)
             .toList();
     }
 

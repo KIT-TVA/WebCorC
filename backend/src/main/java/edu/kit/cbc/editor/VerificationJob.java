@@ -2,7 +2,7 @@ package edu.kit.cbc.editor;
 
 import edu.kit.cbc.common.corc.FileUtil;
 import edu.kit.cbc.common.corc.cbcmodel.CbCFormula;
-import edu.kit.cbc.common.corc.proof.PredicateKeyGenerator;
+import edu.kit.cbc.common.corc.proof.PredicateKeyGeneratorUtil;
 import edu.kit.cbc.common.corc.proof.ProofContext;
 import edu.kit.cbc.projects.files.controller.FilesController;
 import java.io.IOException;
@@ -62,7 +62,7 @@ public class VerificationJob extends Thread {
                 filesController.retrieveFiles(projectId.get(), ".key", "include")
             );
             List<Path> existingKeyFiles = filesController.retrieveFiles(projectId.get(), ".key", "proofs");
-            includeFiles.add(PredicateKeyGenerator.generateKeyPredicatesFile(
+            includeFiles.add(PredicateKeyGeneratorUtil.generateKeyPredicatesFile(
                 this.formula.getPredicates(), existingKeyFiles
             ));
             //TODO: remove then generatedPreicates.key does not get send from frontend
