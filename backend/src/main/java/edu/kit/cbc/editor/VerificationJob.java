@@ -16,7 +16,6 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -32,7 +31,6 @@ public class VerificationJob extends Thread {
     private final HashSet<Function<String, Boolean>> listeners;
 
     private final ProofContext.ProofContextBuilder context;
-    private final PredicateKeyGenerator predicateKeyGenerator;
     private final Optional<String> projectId;
     @Getter private final CbCFormula formula;
     private final FilesController filesController;
@@ -47,7 +45,6 @@ public class VerificationJob extends Thread {
         this.formula = formula;
         this.filesController = filesController;
         this.onFinished = onFinished;
-        this.predicateKeyGenerator = new PredicateKeyGenerator(this.formula.getPredicates());
 
         Path proofFolder = Files.createTempDirectory(projectId.isPresent() ? "proof_" + projectId.get() : "proof");
 
@@ -58,19 +55,21 @@ public class VerificationJob extends Thread {
             .javaSrcFiles(new ArrayList<>())
             .javaSrcDirectories(new ArrayList<>())
             .existingProofFiles(new ArrayList<>())
-            .logger((msg) -> log(msg));
+            .logger(this::log);
 
         if (projectId.isPresent()) {
             List<Path> includeFiles = new ArrayList<>(
                 filesController.retrieveFiles(projectId.get(), ".key", "include")
             );
-            List<Path> javaSrcFiles = filesController.retrieveFiles(projectId.get(), ".java", "javaSrc");
             List<Path> existingKeyFiles = filesController.retrieveFiles(projectId.get(), ".key", "proofs");
-            includeFiles.add(this.predicateKeyGenerator.generateKeyPredicatesFile(existingKeyFiles));
+            includeFiles.add(PredicateKeyGenerator.generateKeyPredicatesFile(
+                this.formula.getPredicates(), existingKeyFiles
+            ));
             //TODO: remove then generatedPreicates.key does not get send from frontend
             includeFiles = includeFiles.stream().filter(it ->
                 !it.endsWith("generatedPredicates.key")
             ).toList();
+            List<Path> javaSrcFiles = filesController.retrieveFiles(projectId.get(), ".java", "javaSrc");
             List<Path> javaSrcDirectories = filesController.retrieveFileFolders(projectId.get(), ".java", "");
 
             LOGGER.info("Included KeY-Files: " + includeFiles);
