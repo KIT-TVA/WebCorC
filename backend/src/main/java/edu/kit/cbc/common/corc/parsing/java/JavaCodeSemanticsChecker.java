@@ -13,13 +13,12 @@ import com.github.javaparser.ast.expr.NameExpr;
 import com.github.javaparser.ast.expr.ObjectCreationExpr;
 import com.github.javaparser.resolution.UnsolvedSymbolException;
 import com.github.javaparser.symbolsolver.JavaSymbolSolver;
+import com.github.javaparser.symbolsolver.javaparsermodel.JavaParserFactory;
 import com.github.javaparser.symbolsolver.resolution.typesolvers.CombinedTypeSolver;
 import com.github.javaparser.symbolsolver.resolution.typesolvers.JavaParserTypeSolver;
 import com.github.javaparser.symbolsolver.resolution.typesolvers.ReflectionTypeSolver;
 import edu.kit.cbc.common.corc.cbcmodel.JavaVariable;
 import edu.kit.cbc.common.corc.parsing.SemanticException;
-import java.io.IOException;
-import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -36,28 +35,28 @@ public class JavaCodeSemanticsChecker {
         this.variables = new ArrayList<>(scope.getJavaVariables());
         this.javaFiles = new ArrayList<>(scope.getJavaFiles());
     }
-    
+
     public void check(String sourceCode) throws SemanticException {
-        CombinedTypeSolver typeSolver;
-        try {
-            Path temporaryDirectory = Files.createTempDirectory("spec-root");
-            typeSolver = new CombinedTypeSolver(
-                new ReflectionTypeSolver(),                      // JDK classes
-                new JavaParserTypeSolver(temporaryDirectory));
-            for (Path file : this.javaFiles) {
-                Files.copy(file, temporaryDirectory);
-            }
-        } catch (IOException e) {
-            throw new SemanticException("Unable to create new temporary Directory or Copy files into it");
-        }
+        CombinedTypeSolver typeSolver = new CombinedTypeSolver(
+            new ReflectionTypeSolver()
+        );
+
+        this.javaFiles.stream()
+            .map(file -> file.toAbsolutePath().getParent())
+            .distinct()
+            .forEach(dir -> typeSolver.add(new JavaParserTypeSolver(dir)));
+
         ParserConfiguration cfg = new ParserConfiguration()
             .setSymbolResolver(new JavaSymbolSolver(typeSolver))
             .setLanguageLevel(JAVA_LANGUAGE_LEVEL);
+
         JavaParser parser = new JavaParser(cfg);
 
         StringJoiner joiner = new StringJoiner(", ");
-        this.variables.forEach(it -> joiner.add(it.getType() + " " + it.getName()));
-        
+        this.variables.forEach(
+            it -> joiner.add(it.getType() + " " + it.getName())
+        );
+
         ParseResult<CompilationUnit> result = parser.parse("""
             class AUTO_GENERATED {
             static void auto_generated(%s) {
@@ -65,18 +64,20 @@ public class JavaCodeSemanticsChecker {
             }
             }
             """.formatted(joiner, sourceCode));
-        
+
         System.out.printf("""
-                    class AUTO_GENERATED {
-                    static void auto_generated(%s) {
-                    %s
-                    }
-                    }
-                %n""", joiner, sourceCode);
-        
+        class AUTO_GENERATED {
+        static void auto_generated(%s) {
+        %s
+        }
+        }
+        %n""", joiner, sourceCode);
+
         if (!result.isSuccessful()) {
             throw new SemanticException(
-                result.getProblems().stream().map(Problem::getMessage).collect(Collectors.joining())
+                result.getProblems().stream()
+                    .map(Problem::getMessage)
+                    .collect(Collectors.joining())
             );
         }
 
@@ -87,8 +88,13 @@ public class JavaCodeSemanticsChecker {
             try {
                 name.resolve();
             } catch (UnsolvedSymbolException e) {
-                if (!typeSolver.tryToSolveType(name.getNameAsString()).isSolved()) {
-                    undefined.add("variable '" + name.getNameAsString() + "'" + where(name));
+                // The name might be a type qualifier, such as Math in Math.max().
+                if (!JavaParserFactory.getContext(name, typeSolver)
+                    .solveType(name.getNameAsString())
+                    .isSolved()) {
+                    undefined.add(
+                        "variable '" + name.getNameAsString() + "'" + where(name)
+                    );
                 }
             }
         }
@@ -97,7 +103,9 @@ public class JavaCodeSemanticsChecker {
             try {
                 call.resolve();
             } catch (UnsolvedSymbolException | UnsupportedOperationException e) {
-                undefined.add("method '" + call.getNameAsString() + "()'" + where(call));
+                undefined.add(
+                    "method '" + call.getNameAsString() + "()'" + where(call)
+                );
             }
         }
 
@@ -105,12 +113,16 @@ public class JavaCodeSemanticsChecker {
             try {
                 neo.resolve();
             } catch (UnsolvedSymbolException | UnsupportedOperationException e) {
-                undefined.add("type '" + neo.getTypeAsString() + "'" + where(neo));
+                undefined.add(
+                    "type '" + neo.getTypeAsString() + "'" + where(neo)
+                );
             }
         }
 
         if (!undefined.isEmpty()) {
-            throw new SemanticException("Undefined symbols: " + String.join("; ", undefined));
+            throw new SemanticException(
+                "Undefined symbols: " + String.join("; ", undefined)
+            );
         }
     }
     

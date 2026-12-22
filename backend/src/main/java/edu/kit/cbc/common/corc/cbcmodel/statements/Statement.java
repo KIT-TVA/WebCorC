@@ -5,12 +5,7 @@ import com.github.javaparser.ParseProblemException;
 import com.github.javaparser.Problem;
 import com.github.javaparser.StaticJavaParser;
 import edu.kit.cbc.common.corc.parsing.ParseException;
-import edu.kit.cbc.common.corc.parsing.TokenSource;
-import edu.kit.cbc.common.corc.parsing.lexer.Lexer;
 import edu.kit.cbc.common.corc.parsing.parser.ast.Tree;
-import edu.kit.cbc.common.corc.parsing.program.ProgramLexer;
-import edu.kit.cbc.common.corc.parsing.program.ProgramParser;
-import edu.kit.cbc.common.corc.parsing.program.ProgramPrinter;
 import edu.kit.cbc.common.corc.proof.KeYProof;
 import edu.kit.cbc.common.corc.proof.KeYProofGenerator;
 import edu.kit.cbc.common.corc.proof.ProofContext;
@@ -71,7 +66,7 @@ public class Statement extends AbstractStatement {
 
     @Override
     public String generateCode() {
-        return ProgramPrinter.print(programTree);
+        return this.programStatement;
     }
 
     @Override
