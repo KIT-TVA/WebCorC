@@ -82,7 +82,7 @@ The easiest way to get up and running is with Docker Compose. This will spin up 
 
 2.  **Start the development environment:**
     ```bash
-    docker compose -f docker-compose.dev.yml up --build
+    docker compose -f docker-compose.dev.yml up --build --watch
     ```
     > **Tip**: Press `w` in the terminal after starting to enable **Hot Reloading** via Docker Compose Watch.
 
