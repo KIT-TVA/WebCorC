@@ -2,6 +2,8 @@ package edu.kit.cbc.common.corc.parsing.java;
 
 import edu.kit.cbc.common.corc.cbcmodel.JavaVariable;
 import edu.kit.cbc.common.corc.cbcmodel.Predicate;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -88,6 +90,14 @@ public final class Scope {
             ).collect(Collectors.toSet()),
             this.predicates
         );
+    }
+    
+    public List<Path> getJavaFiles() {
+        return this.classes.stream().map(JavaClass::position).toList();
+    }
+    
+    public List<JavaVariable> getJavaVariables() {
+        return new ArrayList<>(this.variables);
     }
 
     public boolean containsVariableWithName(String name) {

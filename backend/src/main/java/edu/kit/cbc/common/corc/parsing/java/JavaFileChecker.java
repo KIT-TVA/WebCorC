@@ -18,7 +18,7 @@ import java.util.List;
 import java.util.Optional;
 
 public final class JavaFileChecker {
-    private static final ParserConfiguration.LanguageLevel JAVA_LANGUAGE_LEVEL = ParserConfiguration.LanguageLevel.JAVA_17;
+    public static final ParserConfiguration.LanguageLevel JAVA_LANGUAGE_LEVEL = ParserConfiguration.LanguageLevel.JAVA_17;
 
     private final Optional<String> projectId;
     private final FilesController filesController;
@@ -88,7 +88,8 @@ public final class JavaFileChecker {
                                         )
                                     ).toList()
                                 )
-                            ).toList()
+                            ).toList(),
+                            file.toPath()
                         )
 
                     ).toList());

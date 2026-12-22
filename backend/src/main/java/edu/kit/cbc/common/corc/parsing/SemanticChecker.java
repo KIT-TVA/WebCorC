@@ -14,6 +14,7 @@ import edu.kit.cbc.common.corc.cbcmodel.statements.Statement;
 import edu.kit.cbc.common.corc.parsing.condition.ast.ExistsTree;
 import edu.kit.cbc.common.corc.parsing.condition.ast.ForAllTree;
 import edu.kit.cbc.common.corc.parsing.condition.ast.OldTree;
+import edu.kit.cbc.common.corc.parsing.java.JavaCodeSemanticsChecker;
 import edu.kit.cbc.common.corc.parsing.java.JavaFileChecker;
 import edu.kit.cbc.common.corc.parsing.java.Scope;
 import edu.kit.cbc.common.corc.parsing.parser.ast.ArrayAcessTree;
@@ -78,6 +79,11 @@ public class SemanticChecker {
 
         return scope;
     }
+    
+    private static void checkSourceCode(String javaSource, Scope scope) throws SemanticException {
+        JavaCodeSemanticsChecker checker = new JavaCodeSemanticsChecker(scope);
+        checker.check(javaSource);
+    }
 
     private static void checkStatement(AbstractStatement statement, Scope scope, List<Predicate> predicates)
             throws SemanticException {
@@ -112,7 +118,7 @@ public class SemanticChecker {
                 checkCondition(rep.getGuard(), scope, predicates);
                 checkStatement(rep.getLoopStatement(), scope, predicates);
             }
-            case Statement stmt -> checkTree(stmt.getProgramTree(), scope);
+            case Statement stmt -> checkSourceCode(stmt.getProgramStatement(), scope);
             default -> {
             }
         }
