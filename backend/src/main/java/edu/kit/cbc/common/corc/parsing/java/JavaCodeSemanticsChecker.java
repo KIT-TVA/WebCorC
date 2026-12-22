@@ -90,7 +90,7 @@ public class JavaCodeSemanticsChecker {
             } catch (UnsolvedSymbolException e) {
                 // The name might be a type qualifier, such as Math in Math.max().
                 if (!JavaParserFactory.getContext(name, typeSolver)
-                    .solveType(name.getNameAsString())
+                    .solveType(name.getNameAsString(), null)
                     .isSolved()) {
                     undefined.add(
                         "variable '" + name.getNameAsString() + "'" + where(name)
