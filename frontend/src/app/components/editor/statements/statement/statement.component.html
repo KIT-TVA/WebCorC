@@ -108,6 +108,9 @@
                             (click)="deleteRefinement()"
                     >
                     </p-button>
+                } @else {
+                    <!-- Zero-width spacer with the trash button's height, so the root's verify tag sits at the same height as in other statements -->
+                    <span class="inline-block w-0 h-10" aria-hidden="true"></span>
                 }
             </ng-template>
         </p-toolbar>
